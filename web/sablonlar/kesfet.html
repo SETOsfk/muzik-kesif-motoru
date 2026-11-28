@@ -64,6 +64,8 @@
                                                "Swipe left to pass. Similar-sounding picks drop back.") }}</span></li>
         <li><b class="yon yukari">↑</b><span>{{ t("Yukarı kaydır: zaten biliyorum. O sanatçı bir daha gelmez.",
                                                "Swipe up if you already know it. That artist won't come back.") }}</span></li>
+        <li><b class="yon">↻</b><span>{{ t("Neden önerildi? Gerekçeye dokun: kart döner, arkasında dayandığı sayılar yazar.",
+                                           "Why this pick? Tap the reason: the card flips and shows the numbers behind it.") }}</span></li>
         <li><b class="yon">↺</b><span>{{ t("Yanlış mı kaydırdın? Geri al düğmesi ya da Z tuşu.",
                                            "Swiped by mistake? Hit undo, or press Z.") }}</span></li>
       </ul>
@@ -98,7 +100,7 @@
     <button class="dd kucuk ses" type="button" data-eylem="ses" aria-label="{{ t('Otomatik çalmayı aç/kapat (M)', 'Toggle autoplay (M)') }}" title="{{ t('Otomatik çalma', 'Autoplay') }} · M">🔊</button>
   </div>
   <p class="kisayol"><kbd>←</kbd> {{ t("geç", "pass") }} · <kbd>→</kbd> {{ t("listeye", "save") }} · <kbd>↑</kbd> {{ t("biliyorum", "know it") }} ·
-     <kbd>{{ t("boşluk", "space") }}</kbd> {{ t("çal/durdur", "play/pause") }} · <kbd>Z</kbd> {{ t("geri al", "undo") }} · <kbd>M</kbd> {{ t("ses", "sound") }}</p>
+     <kbd>{{ t("boşluk", "space") }}</kbd> {{ t("çal/durdur", "play/pause") }} · <kbd>N</kbd> {{ t("neden?", "why?") }} · <kbd>Z</kbd> {{ t("geri al", "undo") }} · <kbd>M</kbd> {{ t("ses", "sound") }}</p>
 </div>
 
 <audio id="oynatici" preload="auto"></audio>

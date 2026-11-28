@@ -147,9 +147,7 @@
     gorsel.prepend(plak);
     const ust = el('div', 'dk-ust');
     ust.append(el('span', 'rozet mavi', k.eksen_ad), el('span', 'rozet mor', k.strateji_ad));
-    gorsel.append(ust,
-      el('div', 'dk-damga sag', t('Listeye', 'Save')), el('div', 'dk-damga sol', t('Geç', 'Pass')),
-      el('div', 'dk-damga ust', t('Biliyorum', 'Know it')));
+    gorsel.append(ust);
     const cal = el('button', 'dk-cal');
     cal.type = 'button';
     cal.setAttribute('aria-label', t('Önizlemeyi çal', 'Play preview'));
@@ -162,7 +160,7 @@
     eser.append(el('b', null, k.title));
     govde.append(eser, el('p', 'dk-parca'), el('p', 'dk-geri-bildirim'));
     const gerekce = el('p', 'dk-gerekce', k.gerekce);
-    gerekce.title = t('Dokun, tamamını göster', 'Tap to read it all');
+    gerekce.title = t('Dokun: kartı çevir, dayanağı gör', 'Tap to flip the card and see the evidence');
     govde.append(gerekce);
     const etiketler = el('div', 'etiketler');
     (k.olcum || []).forEach((e) => etiketler.append(el('span', 'rozet gri', e)));
@@ -170,10 +168,58 @@
     if (etiketler.childElementCount) govde.append(etiketler);
     govde.append(el('div', 'dk-dis'));
 
-    kart.append(gorsel, govde);
+    // İKİ YÜZ. Ön: kapak. Arka: «iç kapak» — gerekçenin tamamı ve dayandığı
+    // sayılar, plak kılıfının arkasındaki künye gibi. Damgalar yüzlerin
+    // DIŞINDA: kart çevrikken sürüklenirse de görünürler.
+    const on = el('div', 'dk-yuz dk-on');
+    const cevirOn = el('button', 'dk-cevir', t('Neden? ↻', 'Why? ↻'));
+    cevirOn.type = 'button';
+    cevirOn.title = t('Kartı çevir: gerekçe ve dayanak', 'Flip the card: reasoning and evidence') + ' · N';
+    on.append(gorsel, govde, cevirOn);
+    const arka = arkaYuz(k);
+    const ic = el('div', 'dk-ic');
+    ic.append(on, arka);
+    kart.append(ic,
+      el('div', 'dk-damga sag', t('Listeye', 'Save')), el('div', 'dk-damga sol', t('Geç', 'Pass')),
+      el('div', 'dk-damga ust', t('Biliyorum', 'Know it')));
     kartGuncelle(k, kart);
     surukleBagla(kart);
     return kart;
+  }
+
+  function arkaYuz(k) {
+    const arka = el('div', 'dk-yuz dk-arka');
+    arka.inert = true;                                  // ön yüzdeyken odaklanamaz, okunmaz
+    const bas = el('header', 'dk-arka-bas');
+    const geri = el('button', 'dk-cevir', t('↺ Kapak', '↺ Cover'));
+    geri.type = 'button';
+    bas.append(el('p', 'etiket-ust', t('iç kapak', 'liner notes')), el('h3', null, k.artist),
+      el('p', 'dk-eser', k.title), geri);
+    const not = el('div', 'dk-not');
+    not.append(el('p', 'dk-not-metin', k.gerekce));
+    if (k.geri_bildirim) not.append(el('p', 'dk-not-ek', k.geri_bildirim));
+    const kunye = el('dl', 'dk-kunye');
+    [...(k.kanit || []), [t('Tarz', 'Style'), k.eksen_ad], [t('Bulunduğu yol', 'Found via'), k.strateji_ad]]
+      .forEach(([etiket, deger]) => {
+        if (!deger) return;
+        const satir = el('div');
+        satir.append(el('dt', null, etiket), el('dd', null, deger));
+        kunye.append(satir);
+      });
+    not.append(kunye);
+    arka.append(bas, not, el('p', 'dk-arka-alt', t('Sayılar bu önerinin üretildiği sorgudan; yorum değil.',
+      'These numbers come straight from the query that produced this pick.')));
+    return arka;
+  }
+
+  /* Kartı çevir. Durum DOM'da tek sınıf (`cevrik`); görünmeyen yüz `inert`. */
+  function cevir(kart) {
+    if (!kart) return;
+    const cevrik = kart.classList.toggle('cevrik');
+    kart.querySelector('.dk-on').inert = cevrik;
+    kart.querySelector('.dk-arka').inert = !cevrik;
+    const not = kart.querySelector('.dk-not');
+    not.classList.toggle('tasiyor', not.scrollHeight > not.clientHeight + 1);
   }
 
   /* Medya geldikçe kartı yerinde güncelle (yeniden kurmadan). */
@@ -465,7 +511,13 @@
 
   function sayaclar(v) {
     if (typeof v.liste === 'number') {
-      document.querySelectorAll('[data-liste-sayac]').forEach((e) => { e.textContent = v.liste; e.hidden = !v.liste; });
+      document.querySelectorAll('[data-liste-sayac]').forEach((e) => {
+        if (e.textContent !== String(v.liste) && e.animate && !azHareket) {
+          e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }],
+            { duration: 420, easing: 'cubic-bezier(.34,1.36,.64,1)' });
+        }
+        e.textContent = v.liste; e.hidden = !v.liste;
+      });
     }
     if (v.bugun) {
       for (const [ad, deger] of Object.entries(v.bugun)) {
@@ -492,7 +544,9 @@
 
     kart.addEventListener('pointerdown', (e) => {
       if (kart.dataset.sira !== '0' || e.button > 0) return;
-      if (e.target.closest('a, .dk-gerekce, .dk-cal')) return;
+      if (e.target.closest('a, button, .dk-gerekce')) return;
+      const not = e.target.closest('.dk-not');
+      if (not && not.scrollHeight > not.clientHeight + 1) return;   // taşan not kaydırılır, sürüklenmez
       d.etkilesim = true;
       s = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0 };
       kart.setPointerCapture(e.pointerId);
@@ -539,9 +593,10 @@
     kart.addEventListener('pointercancel', () => birak(null));
 
     o.cal.addEventListener('click', (e) => { e.stopPropagation(); calDurdur(); });
-    kart.querySelector('.dk-gerekce').addEventListener('click', (e) => {
-      e.currentTarget.classList.toggle('acik');
-    });
+    kart.querySelector('.dk-gerekce').addEventListener('click', () => cevir(kart));
+    kart.querySelectorAll('.dk-cevir').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); cevir(kart);
+    }));
   }
 
   /* Eğim: fare kartın üstünde gezerken kart ışığa döner. Yalnız iki CSS
@@ -594,7 +649,8 @@
     if (tus) { e.preventDefault(); karar(tus); return; }
     if (e.key === ' ') { e.preventDefault(); calDurdur(); return; }
     if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); geriAl(); return; }
-    if (e.key === 'm' || e.key === 'M') sesDegistir();
+    if (e.key === 'm' || e.key === 'M') { sesDegistir(); return; }
+    if (e.key === 'n' || e.key === 'N') cevir(ustKart());
   });
 
   // Tarayıcı ilk kullanıcı hareketinden önce ses çaldırmaz. İlk dokunuş

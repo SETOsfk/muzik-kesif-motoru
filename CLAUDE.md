@@ -406,6 +406,13 @@ Sayının sınırı da yazılır: gerçek etiket yalnızca sahip olunan 147 sana
 var, gizleneni geçen adayların çoğu da iyi öneri olabilir (missing-not-at-random).
 Bu yüzden mutlak seviye değil, yöntemler arası KIYAS güvenilirdir.
 
+**Sıkı protokol ve üretim varsayılanları (2026-11-28).** Listeler kütüphane
+sanatçılarının ADIYLA aranarak toplandığı için gizlenenin kendi aramasıyla gelmiş
+liste derlemden çıkarılır (sızıntı; `--gevsek` eski protokol). Komut satırı
+varsayılanları üretimin sabitleridir. Açık sınama yatağı: `scripts/acik_sinama.py`
+(iki uydurma dinleyici, kişisel veri yok). Kıyas: `--liste-toplama max,norm2`
+eşli bootstrap aralığı yazar. Karar günlüğü (23).
+
 Değerlendirme kodu üretim kodunu ÇAĞIRIR ama kopyalamaz; kopyalarsa üretimdeki
 hatayı ölçemez. Kopyalanması gereken tek yer üretimin değerlendirmeyi imkânsız
 kılan kısıtları (kütüphaneyi aday havuzundan çıkarmak gibi) ve o zaman sebebi
@@ -479,7 +486,10 @@ kartındaki nesne plak kılıfı — plak kapağın arkasında bekler, önizleme
 dışarı kayıp 33⅓ devirle döner; kart perspektifte fareyle eğilir. «Sen»de
 «Müzik evrenin»: üyelik matrisinin ilk üç ana bileşeni, dönen nokta bulutu
 (`python/sen.py:evren`, `statik/evren.js`), taşınan değişim payı yazılı. Hepsi
-CSS 3D + 2B tuval; yeni bağımlılık yok. Sese tepki veren görsel YOK (önizleme
+CSS 3D + 2B tuval; yeni bağımlılık yok. **2026-11-28:** kart iki yüzlü — arkada
+«iç kapak» (gerekçe + `gerekce.kanit` künyesi, N tuşu); evrende tarz adları,
+dokunulan albüm yan panelde kılıftan çıkan plak + önizleme, tarz süzgeci;
+yüklenirken dönen plak. Az hareket tercihinde plaklar durur. Sese tepki veren görsel YOK (önizleme
 başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uydurma olur).
 
 ## Güncel durum (son güncelleme 2026-09-28)
@@ -487,7 +497,8 @@ başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uy
 - **Sürüm 0.2.0** (`python/__init__.py`, `CHANGELOG.md`). Yeni kullanıcı Spotify'sız
   başlayabiliyor (`/basla` → sanatçı listesi), `/gizlilik` + hesap silme var, dağıtım
   paketi hazır (`Dockerfile`, `docker-compose.yml` + Caddy, `docs/yayin.md`).
-- **Testler:** `.venv/bin/python -m pytest` — 329 test geçiyor. Temiz kurulumda
+- **Çalıştırma:** `./calistir.sh` (ortamı kurar, sunucuyu açar, tarayıcıyı getirir).
+- **Testler:** `.venv/bin/python -m pytest` — 340 test (bulutta 339 geçiyor; biri `librosa` ister). Temiz kurulumda
   `python-multipart` ve `httpx` gerekiyor (requirements'ta). Test gerçek
   `data/`ya YAZMAMALI; yeni testler (`tests/test_kesif.py`) geçici dizin ve
   ağsız sahte Deezer istemcisi kullanıyor.
@@ -523,6 +534,10 @@ başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uy
   parolayı değiştir, dosyanın iznini daralt.
 
 ### Sıradaki işler (öncelik sırasıyla)
+-3. Liste yolu `norm2` toplamayla üretimde (karar günlüğü (23), açık sınamada
+   ölçüldü). Mac'te gerçek veride doğrula: `python -m python.degerlendirme
+   --liste-toplama max,norm2`; kaybederse `LISTE_TOPLAMA = "max"`. Sonra adayları
+   yeniden üret: `python -m python.discover.adaylar --tum-eksenler`.
 -2. Bulut oturumunda gerçek veri: kullanıcı `scripts/bulut_paketi.sh` çalıştırınca Drive'daki
    `Kesif-bulut/kesif-veri-parca-*` parçalarını indir, birleştir, sonra `degerlendirme
    --baglam-disi dil|ruh|hepsi` ile temel ölçümü kıyasla (karar günlüğü 2026-11-13 (22)).

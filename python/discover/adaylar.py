@@ -199,7 +199,7 @@ def eksen_sanatcilari(
         .groupby("artist")
         .agg(albüm=("uyelik", "size"), uyelik=("uyelik", "mean"))
         .sort_values(["albüm", "uyelik"], ascending=False)
-        .head(adet)
+        .head(adet if adet else None)
     )
 
 
@@ -740,7 +740,7 @@ def bilincli_uzaklik(
 
 def liste_birlikteligi(
     conn: sqlite3.Connection, calisma_id: str, eksen: int, *,
-    sanatci_adedi: int = 8, adet: int = 12,
+    sanatci_adedi: int | None = None, adet: int = 12,
 ) -> list[Aday]:
     """Çalma listesi birlikteliğinden PARÇA adayları (`python/discover/calma_listesi.py`).
 
@@ -761,6 +761,9 @@ def liste_birlikteligi(
     """
     from python.discover.calma_listesi import aday_parcalar
 
+    # TÜM eksen sanatçıları tohum (2026-11-28). Önceden en çok albümü olan 8
+    # sanatçıydı; ölçüm ise eksenin tamamını tohum alıyordu — ölçülen şey
+    # üretimin yaptığı şey değildi (K19).
     sanatcilar = eksen_sanatcilari(conn, calisma_id, eksen, adet=sanatci_adedi)
     if sanatcilar.empty:
         return []
@@ -781,10 +784,11 @@ def liste_birlikteligi(
             Aday(
                 artist=p["sanatci"], title=p["parca"], year=None,
                 strateji="liste_birlikteligi", eksen=eksen,
-                skor=round(p["pmi"], 4), gerekce=gerekce,
+                skor=round(p["skor"], 4), gerekce=gerekce,
                 dayanak={
                     "pmi": round(p["pmi"], 4),
                     "birlikte_liste": p["birlikte"],
+                    "bag_sayisi": p["bag_sayisi"],
                     "kaynak_sanatcilar": p["kaynaklar"],
                     "birim": "parca",
                     "onizleme": p["onizleme"],

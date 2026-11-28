@@ -4,6 +4,10 @@ Sürüm numarası `python/__init__.py:__version__` ile aynı tutulur.
 
 ## Yayımlanmadı
 
+- Öneri motoru: liste yolu artık adayın tarzındaki TÜM bağlarını topluyor (norm2); açık sınamada iki ayrı dinleyicide de anlamlı iyi (MRR +0,082 / +0,059). Tohum olarak eksenin tamamı kullanılıyor.
+- Ölçüm sızıntısız ve üretimle aynı: gizlenen sanatçının kendi aramasıyla bulunmuş listeler sayılmıyor; varsayılanlar üretimin sabitleri; `--liste-toplama max,norm2` eşli bootstrap aralığıyla kıyaslar. Açık sınama yatağı: `scripts/acik_sinama.py`.
+- Kartta «N ayrı listede» artık gerçekten ayrı liste sayısı (önceden aynı liste birden çok sayılabiliyordu).
+- Keşfet kartı dönüyor: arkasında gerekçe ve dayandığı sayılar («iç kapak», N tuşu). Müzik evreninde tarz adları, dokunulan albümün kapağı ve önizlemesi, tarz süzgeci. Yüklenirken dönen plak.
 - `./calistir.sh`: tek komutla kur ve aç. Listem'de kapakların arkasında plak; boş raf çizimli.
 - Ölçüm: `degerlendirme --baglam-disi` dil/ruh hâli başlıklı çalma listelerini saymadan kıyaslar (varsayılan değişmedi).
 - Plak katmanı: Keşfet kartında kapağın arkasından çıkan, çalarken dönen plak; kart üç boyutta eğiliyor. «Sen»de «Müzik evrenin»: albümlerinin döndürülebilir üç boyutlu haritası.

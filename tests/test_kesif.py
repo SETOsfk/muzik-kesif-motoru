@@ -588,3 +588,36 @@ def test_muzisyen_profili_yoksa_bitis_nedeni_soylenir(kum):
     import pandas as pd
     d = kesif.muzisyen_destesi(kum, pd.DataFrame(), "yok", "drums")
     assert d["kartlar"] == [] and d["bitis"] == "profil_yok"
+
+
+def test_kanit_ve_cumle_coklu_bagi_soyler():
+    """Sıralama birden çok bağı topluyorsa gerekçe ve künye de bunu söyler (K7)."""
+    from python.dil import AKTIF_DIL
+    from python.gerekce import gerekce, kanit
+
+    d = {"pmi": 0.45, "birlikte_liste": 5, "bag_sayisi": 4,
+         "kaynak_sanatcilar": ["meshuggah", "opeth", "tool"]}
+    adlar = {"meshuggah": "Meshuggah", "opeth": "Opeth", "tool": "TOOL"}
+    jeton = AKTIF_DIL.set("tr")
+    try:
+        cumle = gerekce("liste_birlikteligi", d, eksen="metal", adlar=adlar)
+        assert "4 sanatçısına bağlı" in cumle and "en güçlü bağ +0,45" in cumle
+        satir = dict(kanit("liste_birlikteligi", d, adlar=adlar))
+        assert satir["Yanında durduğu"].endswith("· 1 sanatçı daha")
+        assert satir["Ortak çalma listesi"] == "5"
+        tek = dict(kanit("liste_birlikteligi", {"pmi": 0.3, "birlikte_liste": 2}, adlar=adlar))
+        assert tek["Ortak çalma listesi"] == "2 · zayıf kanıt" and "Bağ gücü (−1 … +1)" in tek
+    finally:
+        AKTIF_DIL.reset(jeton)
+
+
+def test_ses_cumlesi_ingilizce_ozne_uyumu():
+    from python.dil import AKTIF_DIL
+    from python.gerekce import _ses_cumlesi
+
+    jeton = AKTIF_DIL.set("en")
+    try:
+        assert "Its sound sits close" in _ses_cumlesi("A — B", {"benzedikleri": ["A — B", "C — D"], "parca_sayisi": 1})
+        assert "3 of its tracks sit close" in _ses_cumlesi("A — B", {"benzedikleri": ["A — B", "C — D"], "parca_sayisi": 3})
+    finally:
+        AKTIF_DIL.reset(jeton)

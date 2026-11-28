@@ -2837,3 +2837,71 @@ güzel olsun, 3D bile olabilir.»
   parçaları indirip birleştirir ve K19 ölçümlerini gerçek veride koşar.
 - **Listem:** kapağın arkasında plak ucu; boş raf çizimli ve tek eylemli.
 
+### 2026-11-28 (23) — Liste yolu: bağlar toplanıyor, ölçüm sızıntısız ve üretimle aynı
+
+**İstek:** «En güçlü, en sağlam öneri motoru, en ilgi çekici tasarımla.»
+Gerçek veri bulut oturumuna gelmedi (Drive bağlayıcısı 10 MB sınırı); ölçüm
+herkese açık bir sınama yatağında yapıldı ve kullanıcının Mac'inde aynı komutla
+doğrulanacak.
+
+**Sınama yatağı** (`scripts/acik_sinama.py`): iki uydurma dinleyici — A, proje
+sahibinin türlerine yakın (124 sanatçı, 10 eksen); B bambaşka (120 sanatçı,
+10 eksen) — ve projenin kendi hasat koduyla Deezer listeleri (423 + 393 liste).
+Eksenler elle seçilmiş tür gruplarıdır, FCM değil; ses yolu ölçülmez (gömü yok).
+
+**Bulunanlar, üçü de ölçüm düzeneğinde:**
+1. *Sızıntı.* Listeler kütüphane sanatçılarının ADIYLA aranıyor; gizlenen
+   sanatçının kendi aramasıyla gelmiş liste derlemde kalıyordu. Gerçekte hiç
+   duymadığın sanatçı için öyle liste olmaz. Sıkı protokol (varsayılan) bu
+   listeleri gizleme başına çıkarır — hem liste hem ses havuzundan. Etkisi
+   (MRR, sıkı − gevşek): A −0,017 [−0,045 +0,013], B −0,043 [−0,072 −0,014].
+   Sızıntı yalnız seviyeyi değil KARARI da bozuyordu: gevşek protokolde
+   B'de `norm2`nin kazancı anlamsız görünüyordu (+0,032 [−0,018 +0,082]).
+   Tutucu: listeyi ilk bulan arama kayıtlı, sayılar alt sınır.
+2. *Varsayılanlar üretimde değildi.* `python -m python.degerlendirme`
+   bayraksız ham PMI'yı, büzülmesiz ve 1:1 melezle ölçüyordu; üretim npmi,
+   k=1 ve 1:2 kullanıyor. Artık varsayılanlar üretimin sabitleri; liste yolu
+   üretimin `birliktelik` + `birliktelik_sirala` işlevlerini çağırıyor (K19).
+3. *Tohum farkı.* Üretim eksenin en çok albümü olan 8 sanatçısını tohum
+   alıyordu, ölçüm eksenin tamamını. Üretim artık tamamını alıyor.
+
+**Yöntem: bağların toplanışı** (`calma_listesi.LISTE_TOPLAMA`). Eskiden en
+güçlü TEK bağ (MAX). Sıkı protokol, eşli bootstrap (birim: gizlenen sanatçı, %90):
+
+| | A: MRR | A: @10 | B: MRR | B: @10 | ilk 10 görünürlük (A / B) |
+|---|---|---|---|---|---|
+| max (eski) | 0,219 | 0,47 | 0,167 | 0,37 | 4 / 6 |
+| **norm2** | **0,301** | 0,52 | **0,226** | 0,46 | 5 / 6 |
+| toplam | 0,290 | 0,54 | 0,238 | 0,44 | 6 / 6 |
+| norm2 − max | +0,082 [+0,047 +0,118] | +0,056 [0 +0,113] | +0,059 [+0,016 +0,104] | +0,092 [+0,033 +0,150] | |
+
+`toplam` ile `norm2` ayrılamıyor (A −0,011 [−0,033 +0,011], B +0,012
+[−0,005 +0,030]). `norm2` seçildi: sanatçı başına görünürlük artışı yarı
+yarıya (A +0,95 [+0,65 +1,26] vs +1,77; B +0,55 vs +0,73) — ölçüt «hiç
+duymadığım sanatçı», popülerlik bir bedel. İkisi de kütüphanenin kendi
+medyanının (8) altında. Denenip ELENENLER (iki kişilikte de tutarlı kazanç
+yok ya da kayıp): bağlam listelerini dışlamak (dil/ruh hâli), liste ağırlığı
+(`log`, `ters`), asgari liste 1 ya da 3, LSA gömüsü (çok kötü), yeniden
+başlatmalı rastgele yürüyüş (A'da anlamsız, B'de iyi — tutarsız), gömüyle RRF.
+
+**Kart dürüstlüğü (K7).** «N ayrı listede birlikte» çift sayılarının
+toplamıydı: iki eksen sanatçısını birden içeren liste iki kez sayılıyordu ve
+«≤3 liste = zayıf kanıt» uyarısını gizleyebiliyordu. Artık gerçekten AYRI
+liste sayısı. Gerekçe, birden çok bağı olan adayda «tarzının k sanatçısına
+bağlı; en güçlü bağ» diyor.
+
+**Doğrulama (kullanıcının Mac'inde):**
+`python -m python.degerlendirme --liste-toplama max,norm2` — iki ayarı aynı
+gizlemelerde koşar, eşli farkı yazar. Gerçek veride `norm2` kaybederse
+`LISTE_TOPLAMA = "max"` geri alınır. Mevcut adaylar eski kuralla üretildi:
+`python -m python.discover.adaylar --tum-eksenler`.
+
+**Tasarım (K23'ün devamı):** Keşfet kartı iki yüzlü — gerekçeye ya da
+«Neden?» etiketine dokununca (ya da N) kart döner, arkada «iç kapak»:
+gerekçenin tamamı ve dayandığı sayılar künye satırlarında (`gerekce.kanit`;
+cümleyle AYNI dayanaktan, yeni iddia yok; çapasız CLAP skoru bilerek
+gösterilmez, K13). «Müzik evrenin»: tarz adları merkezlerinde, dokunulan
+albüm yan panelde kapağı ve 30 sn önizlemesiyle kılıftan çıkan plak olarak;
+lejant bir tarzı süzer. Deste yüklenirken pikapta plak döner; az hareket
+tercihinde dönen plaklar durur.
+

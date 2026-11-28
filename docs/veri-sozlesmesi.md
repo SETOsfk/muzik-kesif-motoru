@@ -304,7 +304,7 @@ koşarsa numaralar değişir ve bu tablo temizlenmelidir.
 | mbid / discogs_id | TEXT | kaynak kimliği |
 | skor | REAL | strateji içinde sıralama |
 | gerekce | TEXT | K7 şablonu, gerçek sayılarla dolu |
-| dayanak | TEXT | JSON — gerekçedeki her sayının kaynağı |
+| dayanak | TEXT | JSON — gerekçedeki her sayının kaynağı. Liste yolu (2026-11-28): `pmi` en güçlü tek bağ, `birlikte_liste` bağlı eksen sanatçılarından biriyle aynı listede geçilen AYRI liste sayısı (önceden çift sayılarının toplamıydı), `bag_sayisi` bağlı eksen sanatçısı sayısı; `skor` sütunu bağların `norm2` toplamı |
 | onizleme_url | TEXT | 30 sn iTunes/Deezer |
 
 PK `(calisma_id, eksen, strateji, aday_id)`: aynı albüm iki farklı stratejiden

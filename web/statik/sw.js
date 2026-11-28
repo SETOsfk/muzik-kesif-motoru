@@ -14,7 +14,8 @@
 // v4 (2026-09-28): İKİ AY teması; eski yazı dosyaları önbellekten silinsin.
 // v5 (2026-09-28): çevrimdışı sayfası açıklayıcı ve kendiliğinden yeniden deniyor.
 // v8 (2026-11-13): plak katmanı (stil.css, kesfet.js) — eski kabuk silinsin.
-const SURUM = "kesif-v8";
+// v9 (2026-11-28): iki yüzlü kart, evren yan paneli, dönen plak yükleyici.
+const SURUM = "kesif-v9";
 const KABUK = [
   "/statik/stil.css",
   "/statik/uygulama.js",

@@ -174,6 +174,8 @@ def evren(conn: sqlite3.Connection, calisma_id: str | None, eksenler: list[dict]
     taşıdığı değişim payı (`aciklanan`) arayüzde yazılır — düşükse harita
     kabadır ve kullanıcı bunu bilmelidir. Renk ve ad `eksenler`den (portreyle
     aynı); küçük tarzlar renksiz (−1). İşaret sabitlenir: aynı veri aynı harita.
+    Nokta: [x, y, z, renk sırası, «sanatçı — albüm», album_id] — kimlik, seçilen
+    albümün kapağı ve önizlemesi için (`/api/medya`).
     """
     import numpy as np
 
@@ -208,7 +210,7 @@ def evren(conn: sqlite3.Connection, calisma_id: str | None, eksenler: list[dict]
         "aciklanan": float((tekil[:3] ** 2).sum()) / toplam,
         "tarzlar": [{"ad": eksen_adi(e), "renk": e["renk"]} for e in eksenler],
         "noktalar": [[round(float(x), 3), round(float(y), 3), round(float(z), 3),
-                      renk.get(kumeler[baskin[i]], -1), ad[a]]
+                      renk.get(kumeler[baskin[i]], -1), ad[a], a]
                      for i, (a, (x, y, z)) in enumerate(zip(albumler, konum))],
     }
 
