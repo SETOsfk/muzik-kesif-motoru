@@ -499,7 +499,11 @@ başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uy
   başlayabiliyor (`/basla` → sanatçı listesi), `/gizlilik` + hesap silme var, dağıtım
   paketi hazır (`Dockerfile`, `docker-compose.yml` + Caddy, `docs/yayin.md`).
 - **Çalıştırma:** `./calistir.sh` (ortamı kurar, sunucuyu açar, tarayıcıyı getirir).
-- **Testler:** `.venv/bin/python -m pytest` — 341 test (bulutta 340 geçiyor; biri `librosa` ister). Temiz kurulumda
+- **Kullanıcının Mac'i:** proje `Masaüstü/Müzik/Müzik keşif/muzik-kesif-motoru`; `.venv`
+  macOS Command Line Tools Python 3.9 (LibreSSL 2.8.3). OpenSSL'e özgü stdlib
+  özelliklerine güvenme: `hashlib.scrypt` YOK (2026-11-29 giriş 500'ü; `hesap._scrypt`
+  `cryptography`ye düşüyor). 3.10+ sözdizimi de yok (`match`, `X | Y` çalışma anında).
+- **Testler:** `.venv/bin/python -m pytest` — 343 test (bulutta 342 geçiyor; biri `librosa` ister). Temiz kurulumda
   `python-multipart` ve `httpx` gerekiyor (requirements'ta). Test gerçek
   `data/`ya YAZMAMALI; yeni testler (`tests/test_kesif.py`) geçici dizin ve
   ağsız sahte Deezer istemcisi kullanıyor.

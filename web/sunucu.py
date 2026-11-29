@@ -45,7 +45,7 @@ from pathlib import Path
 import pandas as pd
 from starlette.applications import Starlette
 from markupsafe import Markup
-from starlette.responses import JSONResponse, RedirectResponse, Response
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
@@ -2655,10 +2655,32 @@ async def _yasam(uygulama_):
     await asyncio.to_thread(hf_yedek.kapanis)
 
 
+async def sunucu_hatasi(istek, hata):
+    """Beklenmeyen hata: çıplak «Internal Server Error» yerine yol gösteren sayfa.
+
+    Tailscale arkasından yalnız «Internal Server Error» görünüyordu; hatanın
+    kendisi (2026-11-29: LibreSSL'li Python'da `hashlib.scrypt` yok) yalnız
+    sunucu günlüğündeydi. Starlette yanıtı verdikten sonra istisnayı yine
+    yükseltir, yani günlüğe yazılması değişmez. Bağlam değişkenine (dil)
+    güvenilmez — en dış katman; metin iki dilde birden.
+    """
+    return HTMLResponse(
+        '<!doctype html><html lang="tr"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Keşif — hata</title><link rel="stylesheet" href="/statik/stil.css">'
+        '<main class="govde"><div class="bos"><h2>Bir şeyler ters gitti</h2>'
+        '<p>Sunucu hatayı günlüğüne yazdı. Mac\'te görmek için: '
+        '<code>scripts/servis.sh gunluk</code> (ya da çalıştırdığın terminal).</p>'
+        '<p lang="en">Something went wrong. The server has logged the error.</p>'
+        '<a class="dugme" href="/kesfet">Keşfet\'e dön · Back to Discover</a></div></main>',
+        status_code=500)
+
+
 uygulama = Starlette(
     routes=ROTALAR,
     middleware=[Middleware(OturumAraKatmani)],
     lifespan=_yasam,
+    exception_handlers={500: sunucu_hatasi},
 )
 
 
