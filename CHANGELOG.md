@@ -4,6 +4,7 @@ Sürüm numarası `python/__init__.py:__version__` ile aynı tutulur.
 
 ## Yayımlanmadı
 
+- Plak köşesi: Keşfet kartı artık bir pikap — plağa dokun ya da büyük düğmeye bas, ton kolu plağa iner ve ilerledikçe içe kayar; çubuğu çekip istediğin yere sar. Masaüstünde kart yatay (gerekçenin tamamı görünür). Sıcak krem palet, lamba ışığı, kraft tarz ayraçları, ceviz raf. Düzeltme: ilk basış sesi başlatıp hemen durduruyordu; plağa dokunmak hiç çalmıyordu.
 - Düzeltme: macOS'un hazır Python 3.9'unda (LibreSSL) e-postayla giriş «Internal Server Error» veriyordu (`hashlib.scrypt` yok). Aynı algoritma artık gerekirse `cryptography`den; eski parolalar aynen geçerli. Beklenmeyen hatada çıplak metin yerine günlüğe yönlendiren sayfa.
 - Öneri motoru: melez artık adayın tarzındaki TÜM liste bağlarını topluyor (norm2). Gerçek veride melez isabeti anlamlı arttı (MRR +0,010, ilk 50'de +0,054) ve öneriler popülerleşmedi; tek başına liste yolunda aynı yöntem popülerliği ikiye katladığı için orada eski kural kaldı. Tohum olarak eksenin tamamı kullanılıyor.
 - Ölçüm sızıntısız ve üretimle aynı: gizlenen sanatçının kendi aramasıyla bulunmuş listeler sayılmıyor; varsayılanlar üretimin sabitleri; `--liste-toplama max,norm2` eşli bootstrap aralığıyla kıyaslar. Açık sınama yatağı: `scripts/acik_sinama.py`.

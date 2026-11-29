@@ -18,9 +18,9 @@
   const css = getComputedStyle(document.documentElement);
   const tok = (ad, yedek) => (css.getPropertyValue(ad).trim() || yedek);
   const T = {
-    metin: tok('--metin', '#20232c'), metin2: tok('--metin-2', '#4d515c'),
-    metin3: tok('--metin-3', '#6c6f7a'), kenar: tok('--kenar', '#dcd4c6'),
-    izgara: tok('--zemin-2', '#eae4d8'), kart: tok('--kart', '#fbf9f4'),
+    metin: tok('--metin', '#2b2420'), metin2: tok('--metin-2', '#574a41'),
+    metin3: tok('--metin-3', '#73645a'), kenar: tok('--kenar', '#dccbb0'),
+    izgara: tok('--zemin-2', '#e9dcc6'), kart: tok('--kart', '#fbf6ee'),
     vurgu: tok('--vurgu', '#bb4628'), ikincil: tok('--ikincil', '#2e3a66'),
     govde: tok('--font-govde', 'Georgia, serif'), etiket: tok('--font-etiket', 'system-ui, sans-serif'),
   };

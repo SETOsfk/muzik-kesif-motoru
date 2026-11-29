@@ -480,6 +480,10 @@ Sen; teknik sayfalar menüde «Gelişmiş»; telefonda alt şerit. Görsel yoksa
 `web/yer_tutucu.py` (sanatçıdan türeyen kapak, kartın karşıt parlaklığında).
 Animasyon DURUMU taşımaz: kart girişi CSS, durum `data-sira`da (rAF'e bağlı
 sürüm arka plan sekmesinde desteyi görünmez bırakıyordu).
+**Plak köşesi (2026-11-29, `stil.css` «5. PLAK KÖŞESİ»):** aynı dil, dükkân
+malzemesiyle — sıcak krem kâğıt, lamba ışığı + doku, kraft tarz ayraçları,
+ceviz raf. Keşfet kartı pikap: kılıf + plak + ton kolu + çalar şeridi; kolun
+açısı ve çubuk `<audio>`nun yansıması. Masaüstünde kart yatay. Karar günlüğü (25).
 
 **Plak katmanı (2026-11-13):** kullanıcının isteği «müzikle alakalı olsun, 3D
 bile olabilir». Tema değişmedi, derinlik eklendi (`stil.css` «4. PLAK»): Keşfet

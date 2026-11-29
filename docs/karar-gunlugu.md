@@ -2945,3 +2945,47 @@ ve eşli kıyas popülerlik farkını aralığıyla veriyor.
   ise en çok beğenilen yol buydu (K21). Vekil ölçütün sınırı; karar biriktikçe
   Thompson payı bunu zaten tartıyor.
 
+
+### 2026-11-29 (25) — Plak köşesi: pikap, çalar şeridi, sıcak oda
+
+**İstek:** «Siteyi daha da güzelleştir. Plak kısmı daha ilgi çekici ve rahat
+kontrol edilebilir gözüksün… cozy bir müzik dükkânına, bir müzik köşesine
+girilmiş gibi hissettirmeli.» Örnek verilen ai-website-cloner-template'in
+yığını (Next.js) alınmadı (K15); yöntemi alındı: masaüstü/telefon önce-sonra
+görüntüsü, konsol hatası ve yatay taşma denetimi, etkileşim sınaması.
+
+**Denetimin kendisi bozuktu (ölçüldü, başsız Chromium):**
+1. İlk basış çalıp hemen durduruyordu: `ilk()` sesi yakalama evresinde
+   başlatıyor, aynı hareketin işleyicisi `calDurdur()` ile durduruyordu (çal
+   düğmesi, plak, «Başla», boşluk). (21)'deki «başsız tarayıcı önizlemeyi
+   çalmadı» notunun sebebi buydu. Artık hareket kendisi çal/durdur ise `ilk()`
+   başlatmıyor.
+2. Plağa dokunmak hiç çalmıyordu: `setPointerCapture`tan sonra pointerup'ın
+   hedefi kart, `closest('.dk-gorsel')` hep boştu. Yer pointerdown'da saklanıyor.
+3. Kart değişince eski sesin geç gelen olayları yeni kartı boyayabiliyordu.
+   `sesSahibi`: olaylar yalnız sesin ait olduğu karta yazılır.
+
+**Pikap:** kılıf + plak + ton kolu. Dururken plak kılıfta, çalarken dışarı
+kayar, göbek döner, kol plağa iner; kolun açısı önizlemenin ilerleyişi (18° dış
+oluk → 34,6° iç oluk, geometriden). Kaynak `<audio>`; `--ilerleme` yalnız
+yansıma (K23). Çalar şeridi: büyük çal düğmesi, çalan parça, sarılabilir
+ilerleme (yerel `<input type="range">`, klavyeyle de), süre; önizleme yoksa
+kapalı ve «önizleme yok».
+
+**Yerleşim:** masaüstünde (≥1000 px) kart yatay: solda pikap, sağda ad,
+gerekçenin tamamı, bağlantılar. Dikey kartta plak sıkışıyor ve 1440×900'de
+karar düğmeleri katlamanın altında kalıyordu. Telefonda kart kısaysa (kendi
+yüksekliği ≤560 px, container query) rozetler ve bağlantılar yalnız iç
+kapakta; kısa telefonda günlük sayaç gizli (bugünkü karar ve seri Listem'de).
+Kılıf: 1440×900'de 200 → 275 px, 390×664'te 97 → 111 px; düğmeler 1280×720'de
+de görünür.
+
+**Oda:** sıcak krem kâğıt (#f3efe7 → #f2e9da), kahve-siyah mürekkep; ikincil
+metin kontrastı 4,2 → 4,7. Lamba ışığı + kâğıt dokusu sabit bir katmanda
+(iOS `background-attachment: fixed` tanımıyor). Tarz çipleri kraft kasa
+ayracı, deste ve Listem ceviz rafta, karar düğmeleri amfi tuşu. Renk anlamı
+aynı. Eşlenen: `grafik.PALET`, `theme-color`, manifest, çevrimdışı sayfası;
+`sw.js` v10.
+
+**Sınama:** 16 etkileşim iddiası (demo veri, geçici dizin) geçti; pytest 343.
+**Sınanmayan:** gerçek iPhone'da ilerleme tutamağının parmakla kullanımı.
