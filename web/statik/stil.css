@@ -2261,3 +2261,75 @@ html { -webkit-tap-highlight-color: transparent; }
   .deste-dugmeler .dd.buyuk { width: 56px; height: 56px; }
   .deste-dugmeler .dd.kucuk { width: 40px; height: 40px; }
 }
+
+/* ---- Sayı kutuları (2026-11-29). Kullanıcı: «KPI'lar daha renkli ya da
+ * farklı olabilir; hepsi beyaz kutuda siyah yazı». Kutular artık kapak
+ * paletinden düz renk alanı (dükkândaki plak kılıfları gibi), büyük serif
+ * sayı, köşeden taşan bir çizim: tek sırada plak, çift sırada iki ay.
+ * Kutu içinde metin tokenları kapağın metin rengine göre yeniden
+ * tanımlanır (Keşfet kartıyla aynı yöntem); içteki her şey kendiliğinden
+ * uyar. Renk SIRADAN gelir, anlam taşımaz — yazılı etiket hep yanında. */
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div) {
+  --z: var(--kapak-0); --m: var(--kapak-0-metin);
+  --metin: var(--m); --metin-2: color-mix(in srgb, var(--m) 85%, var(--z));
+  --metin-3: color-mix(in srgb, var(--m) 72%, var(--z));
+  --kenar: color-mix(in srgb, var(--m) 24%, transparent);
+  --zemin-2: color-mix(in srgb, var(--m) 18%, transparent);
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--z); color: var(--m); border: 0; border-radius: 16px;
+  padding: var(--b4) var(--b5) var(--b5); min-height: 8.5rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 14px 28px -20px rgb(60 34 18 / .6);
+  transition: transform .35s var(--hareket-yay), box-shadow .35s var(--hareket);
+}
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+2) { --z: var(--kapak-1); --m: var(--kapak-1-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+3) { --z: var(--kapak-2); --m: var(--kapak-2-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+4) { --z: var(--kapak-7); --m: var(--kapak-7-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+5) { --z: var(--kapak-4); --m: var(--kapak-4-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):hover { transform: translateY(-3px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 20px 34px -20px rgb(60 34 18 / .7); }
+/* Çizim: tek sırada köşeden çıkan plak (oluklar + göbek), çiftte iki ay. */
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div)::after {
+  content: ""; position: absolute; z-index: -1; right: -34px; bottom: -42px; width: 128px; aspect-ratio: 1;
+  border-radius: 50%; pointer-events: none; opacity: .55;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--m) 55%, transparent) 0 7%, transparent 7.5% 26%,
+                    color-mix(in srgb, var(--m) 30%, transparent) 26.5% 33%, transparent 33.5%),
+    repeating-radial-gradient(circle, color-mix(in srgb, var(--m) 16%, transparent) 0 1px, transparent 1.5px 4px);
+  transition: rotate 1.2s var(--hareket);
+}
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(even)::after {
+  right: -18px; bottom: -26px; width: 104px; opacity: .5;
+  background: radial-gradient(circle at 62% 62%, color-mix(in srgb, var(--m) 22%, transparent) 0 36%, transparent 36.5%),
+              radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--m) 34%, transparent) 0 9%, transparent 9.5%); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):hover::after { rotate: 40deg; }
+/* Etiket üstte küçük; sayı büyük ve serif. */
+.olcu dt, .kpi2-kutu > span:first-child, .sen3-sayilar span { color: var(--metin-2); opacity: .9; }
+.olcu dd, .kpi2-kutu > b, .sen3-sayilar b {
+  font-family: var(--font-baslik); font-weight: 400; letter-spacing: -.03em; line-height: 1;
+  font-size: clamp(2.5rem, 2rem + 1.6vw, 3.3rem); color: var(--m); margin-top: 6px;
+  font-variant-numeric: lining-nums tabular-nums; }
+.olcu .alt { color: var(--metin-2); font-size: .95rem; letter-spacing: 0; }
+.kpi2-kutu small { color: var(--metin-2); }
+.kpi2-olcek { background: var(--zemin-2); }
+.kpi2-olcek i { background: var(--m); }
+.sen3-sayilar { gap: var(--b3); }
+.sen3-sayilar > div { min-height: 7rem; padding: var(--b4); }
+/* Dönem: büyük on yıl, sıcak geçişli yazı. */
+.sen3-dev { background: linear-gradient(100deg, var(--vurgu), var(--ay) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+
+/* ---- Kaydırınca belirme: yerel CSS (view timeline), kütüphane yok. Desteği
+ * olmayan tarayıcı hiçbir şey kaybetmez; az hareket tercihinde kapalı. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.olcu, .kpi2-kutu, .sen3-sayilar > div, .kart2, .sen3-bolum, .analiz > .kart, .sen3-tarz) {
+      animation: beliris linear both; animation-timeline: view(); animation-range: entry 0% entry 180px; }
+  }
+}
+@keyframes beliris { from { opacity: 0; transform: translateY(28px) scale(.97); } }
+@media (max-width: 600px) {
+  :is(.olcu, .kpi2-kutu, .sen3-sayilar > div) { min-height: 6.4rem; padding: 14px 16px 16px; border-radius: 14px; }
+  .olcu dd, .kpi2-kutu > b, .sen3-sayilar b { font-size: 2.3rem; }
+  .izgara.bes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .izgara.bes > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

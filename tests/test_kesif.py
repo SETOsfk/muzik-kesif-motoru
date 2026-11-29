@@ -6,6 +6,7 @@ gölge tablo olayı (karar günlüğü 2026-09-23) tam olarak bunun ihlaliydi.
 """
 
 import json
+import re
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -252,10 +253,12 @@ def test_gerekce_zayif_kaniti_soyler():
     metin = gerekce("liste_birlikteligi",
                     {"pmi": 0.53, "birlikte_liste": 3, "kaynak_sanatcilar": ["duman"]},
                     eksen="grunge", adlar={"duman": "Duman"})
-    assert "Duman" in metin and "Zayıf kanıt" in metin
+    assert "Duman" in metin and "zayıf" in metin
     guclu = gerekce("liste_birlikteligi",
                     {"pmi": 0.6, "birlikte_liste": 12, "kaynak_sanatcilar": ["duman"]}, eksen="x")
-    assert "Zayıf" not in guclu
+    assert "zayıf" not in guclu
+    # 2026-11-29: kullanıcıya sayı yok («bağ gücü +0,67 kimsenin umrunda değil»).
+    assert not re.search(r"\d", metin + guclu), "gerekçe rakam yazmamalı"
 
 
 def test_gerekce_dogal_turkce_ve_ingilizce():
@@ -267,7 +270,7 @@ def test_gerekce_dogal_turkce_ve_ingilizce():
         en = gerekce("ses_benzerligi", {"benzedigi": "Rush — Hemispheres"}, eksen="rush")
     finally:
         AKTIF_DIL.reset(belirtec)
-    assert en.startswith("Its sound is close to «Rush — Hemispheres»")
+    assert en.startswith("It sounds a lot like «Rush — Hemispheres»")
 
 
 def test_melez_gerekcesi_eski_satirdan_albumu_cikarir():
@@ -601,23 +604,25 @@ def test_kanit_ve_cumle_coklu_bagi_soyler():
     jeton = AKTIF_DIL.set("tr")
     try:
         cumle = gerekce("liste_birlikteligi", d, eksen="metal", adlar=adlar)
-        assert "4 sanatçısına bağlı" in cumle and "en güçlü bağ +0,45" in cumle
+        assert "başka sanatçılarınla da" in cumle
         satir = dict(kanit("liste_birlikteligi", d, adlar=adlar))
-        assert satir["Yanında durduğu"].endswith("· 1 sanatçı daha")
-        assert satir["Ortak çalma listesi"] == "5"
+        assert satir["Kimlerle aynı listede"] == "Meshuggah, Opeth, TOOL ve başkaları"
+        assert satir["Ne sıklıkla"] == "birçok listede"
         tek = dict(kanit("liste_birlikteligi", {"pmi": 0.3, "birlikte_liste": 2}, adlar=adlar))
-        assert tek["Ortak çalma listesi"] == "2 · zayıf kanıt" and "Bağ gücü (−1 … +1)" in tek
+        assert tek["Ne sıklıkla"] == "birkaç listede · zayıf bağ"
+        # Bağ gücü (PMI) künyede de yok; hiçbir satır rakam yazmıyor.
+        assert not any(re.search(r"\d", f"{a}{b}") for a, b in [*satir.items(), *tek.items()])
     finally:
         AKTIF_DIL.reset(jeton)
 
 
-def test_ses_cumlesi_ingilizce_ozne_uyumu():
+def test_ses_cumlesi_birden_cok_albumu_sayisiz_soyler():
     from python.dil import AKTIF_DIL
     from python.gerekce import _ses_cumlesi
 
     jeton = AKTIF_DIL.set("en")
     try:
-        assert "Its sound sits close" in _ses_cumlesi("A — B", {"benzedikleri": ["A — B", "C — D"], "parca_sayisi": 1})
-        assert "3 of its tracks sit close" in _ses_cumlesi("A — B", {"benzedikleri": ["A — B", "C — D"], "parca_sayisi": 3})
+        cumle = _ses_cumlesi("A — B", {"benzedikleri": ["A — B", "C — D"], "parca_sayisi": 3})
+        assert cumle == "It sounds like several albums you own: «A — B», «C — D»."
     finally:
         AKTIF_DIL.reset(jeton)

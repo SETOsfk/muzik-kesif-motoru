@@ -244,8 +244,8 @@
         kunye.append(satir);
       });
     not.append(kunye, el('div', 'dk-dis'));
-    arka.append(bas, not, el('p', 'dk-arka-alt', t('Sayılar bu önerinin üretildiği sorgudan; yorum değil.',
-      'These numbers come straight from the query that produced this pick.')));
+    arka.append(bas, not, el('p', 'dk-arka-alt', t('Hepsi bu öneriyi getiren yoldan; tahmin değil.',
+      'All of this comes from how the pick was found, not guesswork.')));
     return arka;
   }
 
@@ -362,8 +362,6 @@
   function bitisMetni() {
     if (!d.muzisyen) return;
     const ad = kok.dataset.muzisyenAdi || '';
-    const v = d.bitisBilgi || {};
-    const esik = Math.round((v.esik || 0.5) * 100);
     const baslik = bos.querySelector('h2');
     const metin = document.getElementById('deste-bos-metin');
     if (d.bitis === 'profil_yok') {
@@ -372,8 +370,8 @@
                             `We haven't measured how ${ad} plays yet, or there are no measured picks to compare.`);
     } else {
       baslik.textContent = t(`${ad} gibi çalan başka kimse yok`, `No one else plays like ${ad}`);
-      metin.textContent = t(`Kalan adayların benzerliği %${esik}'in altına düştü. Daha uzaktakileri göstermek, benzemeyenleri benziyor diye sunmak olurdu.`,
-                            `Everyone left is under ${esik}% alike. Showing them would mean passing off poor matches as similar.`);
+      metin.textContent = t('Kalanlar ona yeterince benzemiyor; benzemeyeni benziyor diye sunmayalım.',
+                            'The rest don\'t play enough like them, and we won\'t pretend they do.');
     }
   }
 

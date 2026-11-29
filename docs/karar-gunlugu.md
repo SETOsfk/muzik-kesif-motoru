@@ -2989,3 +2989,29 @@ aynı. Eşlenen: `grafik.PALET`, `theme-color`, manifest, çevrimdışı sayfas�
 
 **Sınama:** 16 etkileşim iddiası (demo veri, geçici dizin) geçti; pytest 343.
 **Sınanmayan:** gerçek iPhone'da ilerleme tutamağının parmakla kullanımı.
+
+### 2026-11-29 (26) — Sade dil, renkli sayı kutuları, kaydırınca beliren kartlar
+
+**İstek:** «Daha basit ve anlaşılabilir bir dil kullan; "Meshuggah benzerliği
+0,05" gibi sayılar kimsenin umrunda değil. Sayı kutuları hep beyaz kutuda
+siyah yazı; daha renkli ya da farklı olabilir. Animasyon, illüstrasyon
+kullanabilirsin. Apple'ın ve güçlü tasarımlı sitelerin dilini incele.»
+
+**Gerekçe dili (K7'nin gösterimi değişti, ilkesi değil):** cümle sayı
+yazmıyor; kanıtın gücü sözcükle («sık sık», «birkaç listede · zayıf bağ»).
+Sözcük ortak liste sayısından eşikle seçiliyor (≤3 zayıf, ≥8 «pek çok»), sayı
+`dayanak`ta duruyor — doğrulanabilir, uydurma yok. Künyeden bağ gücü (PMI) ve
+eşleşen parça sayısı çıktı; «skor düzeltildi» gibi uygulama ayrıntısı da.
+Ada ek getirmeyen kalıp («TOOL dinleyenlerin…»): ünlü uyumu ada göre değişmez.
+
+**Sayı kutuları:** Listem, Sayılarla sen ve Sen'deki kutular kapak paletinden
+düz renk alanı (gece, kiremit, hardal, çam, gül kurusu; sırayla), büyük serif
+sayı, köşeden taşan çizim (tek sırada plak, çiftte iki ay), üstüne gelince
+çizim döner. Apple'dan alınan: büyük sayı + altında tek kısa satır, düz renkli
+karo, cömert köşe. Renk sıradan gelir, anlam taşımaz; yazılı etiket hep yanında.
+
+**Hareket:** sayılar görünür olunca sıfırdan sayarak gelir (`uygulama.js`;
+yalnız tamsayı/yüzde, gerçek değer HTML'de — betik çalışmazsa sayı yine
+doğru). Kutular ve kartlar kaydırınca belirir: yerel CSS view timeline,
+kütüphane yok; desteklemeyen tarayıcı bir şey kaybetmez, az hareket
+tercihinde ikisi de kapalı.

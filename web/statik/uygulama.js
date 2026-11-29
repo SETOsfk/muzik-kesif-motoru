@@ -452,3 +452,31 @@ document.addEventListener('click', async (olay) => {
   surgu.addEventListener('input', guncelle);
   guncelle();
 })();
+
+/* Sayı kutuları: görünür olunca sayı sıfırdan sayarak gelir (2026-11-29).
+ * Yalnız düz tamsayı ve yüzde ("8", "1.234", "%70", "70%"); ondalık ve
+ * sıfır olduğu gibi kalır. Gerçek değer HTML'de durur — betik yalnız
+ * gösterimi oynatır, çalışmazsa sayı yine doğru (animasyon durum taşımaz). */
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const dil = document.documentElement.lang === 'en' ? 'en' : 'tr';
+  const say = (e) => {
+    const dugum = [...e.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.textContent));
+    const m = dugum && dugum.textContent.match(/^(\D*?)(\d{1,3}(?:[.,]\d{3})*|\d+)(\D*)$/);
+    const hedef = m ? Number(m[2].replace(/[.,]/g, '')) : 0;
+    if (!hedef) return;
+    const yaz = (n) => { dugum.textContent = m[1] + n.toLocaleString(dil) + m[3]; };
+    const t0 = performance.now();
+    const adim = (an) => {
+      const p = Math.min(1, (an - t0) / 1100);
+      yaz(Math.round(hedef * (1 - (1 - p) ** 3)));
+      if (p < 1) requestAnimationFrame(adim);
+    };
+    yaz(0);
+    requestAnimationFrame(adim);
+  };
+  const gozcu = new IntersectionObserver((girdiler) => girdiler.forEach((g) => {
+    if (g.isIntersecting) { gozcu.unobserve(g.target); say(g.target); }
+  }), { threshold: 0.6 });
+  document.querySelectorAll('.olcu dd, .kpi2-kutu > b, .sen3-sayilar b').forEach((e) => gozcu.observe(e));
+})();

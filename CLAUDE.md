@@ -90,6 +90,9 @@ gelen bir öneri kendi açıklamasını taşır:
 Her aday üretim stratejisinin (kredi sıçraması, sahne komşuluğu, bilinçli uzaklık)
 kendi şablonu vardır ve şablonun boşlukları sorgudan gelen gerçek sayılarla dolar.
 Uydurma yok, doğrulanabilir.
+**Gösterim (2026-11-29, kullanıcı kararı):** kullanıcıya sayı yazılmaz — «bağ gücü
++0,67» yerine «sık sık», «birkaç listede · zayıf bağ». Sözcük aynı sayıdan eşikle
+seçilir, sayı `dayanak`ta kalır (`python/gerekce.py`). Karar günlüğü (26).
 
 ### K9 — Label kullanılmaz (kullanıcı kararı, 2026-08-11)
 Plak şirketi sahne bloğundan çıkarıldı. Gerekçe: aynı label'dan çıkan iki albümün
@@ -484,6 +487,8 @@ sürüm arka plan sekmesinde desteyi görünmez bırakıyordu).
 malzemesiyle — sıcak krem kâğıt, lamba ışığı + doku, kraft tarz ayraçları,
 ceviz raf. Keşfet kartı pikap: kılıf + plak + ton kolu + çalar şeridi; kolun
 açısı ve çubuk `<audio>`nun yansıması. Masaüstünde kart yatay. Karar günlüğü (25).
+Sayı kutuları kapak paletinden renkli + çizimli, sayılar sayarak gelir, kartlar
+kaydırınca belirir (CSS view timeline); az hareket tercihinde kapalı. Günlük (26).
 
 **Plak katmanı (2026-11-13):** kullanıcının isteği «müzikle alakalı olsun, 3D
 bile olabilir». Tema değişmedi, derinlik eklendi (`stil.css` «4. PLAK»): Keşfet

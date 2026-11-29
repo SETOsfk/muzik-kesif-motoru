@@ -16,7 +16,8 @@
 // v8 (2026-11-13): plak katmanı (stil.css, kesfet.js) — eski kabuk silinsin.
 // v9 (2026-11-28): iki yüzlü kart, evren yan paneli, dönen plak yükleyici.
 // v10 (2026-11-29): plak köşesi — pikap, çalar şeridi, sıcak palet.
-const SURUM = "kesif-v10";
+// v11 (2026-11-29): renkli sayı kutuları, sayarak gelen sayılar.
+const SURUM = "kesif-v11";
 const KABUK = [
   "/statik/stil.css",
   "/statik/uygulama.js",

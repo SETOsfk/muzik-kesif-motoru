@@ -19,6 +19,14 @@ Sayılar `adaylar.dayanak`ta (JSON) zaten duruyor (K7). Burada o sayılardan
 cümle kuruluyor: aynı veri, iki dil, ve kanıtın gücü AÇIKÇA — "yalnız 3
 listeye dayanıyor" gibi. Kullanıcı sayıyı görüp kendi yargısını verebilir.
 
+## Sayı değil sözcük (2026-11-29)
+
+Kullanıcı: «Daha basit ve anlaşılabilir bir dil kullan; "bağ gücü +0,67"
+gibi sayılar kimsenin umrunda değil.» Cümle artık sayı yazmıyor; kanıtın
+gücünü SÖZCÜKLE söylüyor («sık sık», «birkaç listede · zayıf bağ»). Sözcük
+aynı sayıdan eşikle seçiliyor ve sayı `dayanak`ta duruyor — doğrulanabilirlik
+(K7) korunuyor, uydurma yok; yalnız gösterim değişti.
+
 Dayanağı yetmeyen eski satırlarda (kadro grafiği stratejileri) Türkçede
 saklanan metin kullanılır; İngilizcede dayanaktaki alanlardan genel bir cümle.
 """
@@ -28,11 +36,13 @@ from __future__ import annotations
 import json
 import re
 
-from python.dil import dil, sayi, t
+from python.dil import dil, t
 
-#: Bu sayıdan az ortak listeye dayanan bağ "zayıf kanıt" olarak işaretlenir.
+#: Bu sayıdan az ortak listeye dayanan bağ "zayıf" olarak söylenir.
 #: 3: `asgari_liste=2` eşiğinin hemen üstü; Sezen Aksu bağı 3 listeydi.
 ZAYIF_LISTE = 3
+#: Bu kadar ve fazlası «pek çok listede». Arası «birçok listede».
+COK_LISTE = 8
 
 _BENZEDIGI = re.compile(r"senin «(.+?)» albüm")
 
@@ -46,70 +56,61 @@ def _dayanak(ham) -> dict:
         return {}
 
 
-def _kaynak_adlari(anahtarlar: list[str], adlar: dict[str, str]) -> str:
-    """Normalize anahtarları ("duman") okunur adlara ("Duman") çevir."""
+def _kaynak_adlari(anahtarlar: list[str], adlar: dict[str, str], *, devami: bool = False) -> str:
+    """Normalize anahtarları ("duman") okunur adlara ("Duman") çevir.
+
+    `devami`: gösterilenlerden fazlası var — «A, B ve başkaları»."""
     okunur = [adlar.get(a, a.title()) for a in anahtarlar if a][:3]
     if not okunur:
         return ""
+    if devami:
+        return ", ".join(okunur) + t(" ve başkaları", " and others")
     if len(okunur) == 1:
         return okunur[0]
     ve = t(" ve ", " and ")
     return ", ".join(okunur[:-1]) + ve + okunur[-1]
 
 
+def _siklik(n: int) -> str:
+    """Ortak liste sayısını sözcüğe çevir (sayının kendisi künyede de yazmaz)."""
+    if n <= ZAYIF_LISTE:
+        return t("birkaç listede · zayıf bağ", "a few playlists · light link")
+    if n >= COK_LISTE:
+        return t("pek çok listede", "lots of playlists")
+    return t("birçok listede", "quite a few playlists")
+
+
 def _liste_cumlesi(d: dict, eksen: str, adlar: dict[str, str]) -> str:
     n = int(d.get("birlikte_liste") or 0)
     k = int(d.get("bag_sayisi") or 0)
-    guc = sayi(d.get("pmi"), 2, isaret=True)
     kaynak = _kaynak_adlari(d.get("kaynak_sanatcilar") or [], adlar)
-    kimle = kaynak or t(f"«{eksen}» sanatçıların", f"your «{eksen}» artists")
+    # Ada ek getirmeyen kalıp («X dinleyenlerin»): ünlü uyumu ada göre değişmez.
+    kimler_tr = f"{kaynak} dinleyenlerin" if kaynak else f"«{eksen}» tarzını dinleyenlerin"
+    kimler_en = f"people who play {kaynak}" if kaynak else f"people into your «{eksen}» style"
+    if 0 < n <= ZAYIF_LISTE:
+        cumle = t(f"{kimler_tr} birkaç çalma listesinde geçiyor; bağ henüz zayıf.",
+                  f"It turns up in a few playlists made by {kimler_en}, so the link is still light.")
+    else:
+        cumle = t(f"{kimler_tr} çalma listelerinde sık sık geçiyor.",
+                  f"It keeps turning up in playlists made by {kimler_en}.")
     if k > 1:
         # Sıralama birden çok bağı topluyor (`calma_listesi.LISTE_TOPLAMA`);
         # cümle de bunu söylemeli — gerekçe, adayı getiren yolun kendisi (K7).
-        cumle = t(
-            f"Çalma listelerinde {kimle} ile yan yana duruyor: {n} ayrı listede "
-            f"birlikte. Tarzının {k} sanatçısına bağlı; en güçlü bağ {guc}.",
-            f"Shows up alongside {kimle} in playlists: together in {n} separate "
-            f"lists. Linked to {k} artists in this style; strongest link {guc}.",
-        )
-    else:
-        cumle = t(
-            f"Çalma listelerinde {kimle} ile yan yana duruyor: {n} ayrı listede "
-            f"birlikte, bağ gücü {guc}.",
-            f"Shows up alongside {kimle} in playlists: together in {n} separate "
-            f"lists, link strength {guc}.",
-        )
-    if n and n <= ZAYIF_LISTE:
-        cumle += " " + t(
-            f"Zayıf kanıt: yalnız {n} listeye dayanıyor ve bu tür bağlar dil ya "
-            f"da ruh hâli listelerinden de gelebiliyor.",
-            f"Weak evidence: it rests on only {n} lists, and links like this can "
-            f"come from language or mood playlists rather than style.",
-        )
+        cumle += " " + t("Bu tarzdaki başka sanatçılarınla da aynı listelerde.",
+                         "It shares playlists with other artists from this style too.")
     return cumle
 
 
 def _ses_cumlesi(benzedigi: str, d: dict | None = None) -> str:
-    """Tek albüm yerine birden çok parça/albüm kanıtı varsa onu söyler."""
+    """Tek albüm yerine birden çok albüm kanıtı varsa onu söyler."""
     d = d or {}
     albumler = [a for a in (d.get("benzedikleri") or []) if a][:3]
-    parca = d.get("parca_sayisi") or 0
     if len(albumler) >= 2:
         liste = ", ".join(f"«{a}»" for a in albumler)
-        parca_tr = f"{parca} parçası" if parca and parca > 1 else "Sesi"
-        # Özne tekil/çoğul: «Its sound sits» / «3 of its tracks sit».
-        parca_en = f"{parca} of its tracks sit" if parca and parca > 1 else "Its sound sits"
-        return t(
-            f"{parca_tr} kütüphanendeki birden çok albüme yakın: {liste}. "
-            f"Tek bir klibin tesadüfü değil; birkaç ses aynı yönü gösteriyor.",
-            f"{parca_en} close to several albums in your library: {liste}. "
-            f"Not one lucky clip; several sounds point the same way.")
-    return t(
-        f"Sesi, kütüphanendeki «{benzedigi}» albümünü andırıyor. Bu bir tür "
-        f"etiketi ya da ortak kadro değil; iki albümün sesi gerçekten birbirine yakın.",
-        f"Its sound is close to «{benzedigi}» from your library. Not a genre "
-        f"tag or a shared lineup: the two records genuinely sound alike.",
-    )
+        return t(f"Sesi kütüphanendeki birkaç albümü andırıyor: {liste}.",
+                 f"It sounds like several albums you own: {liste}.")
+    return t(f"Sesi, kütüphanendeki «{benzedigi}» albümünü andırıyor.",
+             f"It sounds a lot like «{benzedigi}» from your library.")
 
 
 def gerekce(strateji: str, dayanak, *, eksen: str, saklanan: str = "",
@@ -130,9 +131,7 @@ def gerekce(strateji: str, dayanak, *, eksen: str, saklanan: str = "",
     if strateji == "liste_birlikteligi" and "pmi" in d:
         return _liste_cumlesi(d, eksen, adlar)
     if strateji == "ses_benzerligi" and benzedigi:
-        return _ses_cumlesi(benzedigi, d) + " " + t(
-            "Her şeye benzeyen kayıtlar öne çıkmasın diye skor düzeltildi.",
-            "The score is corrected so that tracks resembling everything don't float up.")
+        return _ses_cumlesi(benzedigi, d)
     if strateji == "melez":
         parcalar = []
         if "pmi" in d:
@@ -148,39 +147,30 @@ def gerekce(strateji: str, dayanak, *, eksen: str, saklanan: str = "",
 
 
 def kanit(strateji: str, dayanak, *, adlar: dict[str, str] | None = None) -> list[tuple[str, str]]:
-    """Gerekçenin arkasındaki sayılar, (etiket, değer) satırları olarak.
+    """Gerekçenin dayanağı, (etiket, değer) satırları olarak.
 
     Kartın arka yüzünde («iç kapak») künye gibi dizilir. Cümle ile AYNI
-    dayanaktan okunur (K7): burada görünen her sayı cümlede de geçer ya da
-    onu açar; yeni iddia yok. Ölçeği olmayan ham skor (CLAP) bilerek
-    gösterilmez — çapasız sayı bilgi değil gürültüdür (K13).
+    dayanaktan okunur (K7); yeni iddia yok. 2026-11-29'dan beri sayı yazmaz:
+    liste sayısı sözcüğe çevrilir (`_siklik`), bağ gücü (PMI) ve ham ses skoru
+    hiç gösterilmez — kullanıcı için bilgi değil gürültüydü.
     """
     d = _dayanak(dayanak)
     adlar = adlar or {}
     satirlar: list[tuple[str, str]] = []
     if "pmi" in d and strateji in ("liste_birlikteligi", "melez"):
         n = int(d.get("birlikte_liste") or 0)
-        kaynak = _kaynak_adlari(d.get("kaynak_sanatcilar") or [], adlar)
+        kaynaklar = [a for a in (d.get("kaynak_sanatcilar") or []) if a]
         k = int(d.get("bag_sayisi") or 0)
+        kaynak = _kaynak_adlari(kaynaklar, adlar, devami=k > len(kaynaklar[:3]) > 0)
         if kaynak:
-            fazla = k - len([a for a in (d.get("kaynak_sanatcilar") or []) if a][:3])
-            if fazla > 0:
-                kaynak += t(f" · {fazla} sanatçı daha", f" · {fazla} more")
-            satirlar.append((t("Yanında durduğu", "Appears alongside"), kaynak))
+            satirlar.append((t("Kimlerle aynı listede", "Shares playlists with"), kaynak))
         if n:
-            satirlar.append((t("Ortak çalma listesi", "Shared playlists"),
-                             sayi(n, 0) + (t(" · zayıf kanıt", " · weak evidence") if n <= ZAYIF_LISTE else "")))
-        satirlar.append((t("En güçlü bağ (−1 … +1)", "Strongest link (−1 … +1)") if k > 1
-                         else t("Bağ gücü (−1 … +1)", "Link strength (−1 … +1)"),
-                         sayi(d.get("pmi"), 2, isaret=True)))
+            satirlar.append((t("Ne sıklıkla", "How often"), _siklik(n)))
     benzedikleri = [a for a in (d.get("benzedikleri") or []) if a][:3] or (
         [d["benzedigi"]] if d.get("benzedigi") else [])
     if benzedikleri and strateji in ("ses_benzerligi", "melez"):
-        satirlar.append((t("Sesi yakın olduğu", "Sounds close to"),
+        satirlar.append((t("Sesi andırıyor", "Sounds like"),
                          ", ".join(f"«{a}»" for a in benzedikleri)))
-        parca = int(d.get("parca_sayisi") or 0)
-        if parca > 1:
-            satirlar.append((t("Eşleşen parça", "Matching tracks"), sayi(parca, 0)))
     return satirlar
 
 
