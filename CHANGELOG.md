@@ -4,7 +4,7 @@ Sürüm numarası `python/__init__.py:__version__` ile aynı tutulur.
 
 ## Yayımlanmadı
 
-- Öneri motoru: liste yolu artık adayın tarzındaki TÜM bağlarını topluyor (norm2); açık sınamada iki ayrı dinleyicide de anlamlı iyi (MRR +0,082 / +0,059). Tohum olarak eksenin tamamı kullanılıyor.
+- Öneri motoru: melez artık adayın tarzındaki TÜM liste bağlarını topluyor (norm2). Gerçek veride melez isabeti anlamlı arttı (MRR +0,010, ilk 50'de +0,054) ve öneriler popülerleşmedi; tek başına liste yolunda aynı yöntem popülerliği ikiye katladığı için orada eski kural kaldı. Tohum olarak eksenin tamamı kullanılıyor.
 - Ölçüm sızıntısız ve üretimle aynı: gizlenen sanatçının kendi aramasıyla bulunmuş listeler sayılmıyor; varsayılanlar üretimin sabitleri; `--liste-toplama max,norm2` eşli bootstrap aralığıyla kıyaslar. Açık sınama yatağı: `scripts/acik_sinama.py`.
 - Kartta «N ayrı listede» artık gerçekten ayrı liste sayısı (önceden aynı liste birden çok sayılabiliyordu).
 - Keşfet kartı dönüyor: arkasında gerekçe ve dayandığı sayılar («iç kapak», N tuşu). Müzik evreninde tarz adları, dokunulan albümün kapağı ve önizlemesi, tarz süzgeci. Yüklenirken dönen plak.

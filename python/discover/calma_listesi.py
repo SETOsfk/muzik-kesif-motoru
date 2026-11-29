@@ -134,21 +134,30 @@ def sanatci_kumeleri(conn: sqlite3.Connection, baglam_disi: str | None = None) -
 
 
 #: Bir adayın tohum sanatçılarına olan bağları TEK skora nasıl toplanır.
+#: "max": en güçlü tek bağ. "norm2": pozitif bağların karelerinin toplamının
+#: kökü — güçlü tek bağ ağır basar ama birden çok bağ birikir. "toplam": düz toplam.
 #:
-#: ÖLÇÜLDÜ (2026-11-28, karar günlüğü (23)). Eskiden en güçlü TEK bağ (MAX)
-#: alınıyordu: eksenin bir sanatçısına güçlü bağlı aday, beş sanatçısına
-#: orta güçte bağlı adayın önüne geçiyordu. Açık derlemde (iki dinleyici,
-#: 423 + 393 Deezer listesi, sıkı gizleme sınaması, eşli bootstrap %90):
+#: ÖLÇÜLDÜ, iki aşamada (karar günlüğü (23) ve (24); sıkı protokol, eşli bootstrap %90):
 #:
-#:     toplama   MRR farkı (A)          MRR farkı (B)          görünürlük farkı
-#:     norm2     +0,082 [+0,046 +0,121]  +0,059 [+0,015 +0,104]  +0,95 / +0,55
-#:     toplam    +0,071 [+0,027 +0,116]  +0,071 [+0,026 +0,118]  +1,77 / +0,73
+#:   açık sınama (iki uydurma dinleyici) — norm2 − max, liste yolu:
+#:     MRR +0,082 [+0,047 +0,118] ve +0,059 [+0,016 +0,104]
 #:
-#: İkisi de MAX'tan anlamlı iyi; birbirlerinden ayrılamıyorlar. `norm2`
-#: (pozitif bağların karelerinin toplamının kökü) seçildi çünkü popülerlik
-#: bedeli yarı yarıya — kullanıcının ölçütü «hiç duymadığım sanatçı» (K19).
-#: Güçlü tek bağ hâlâ ağır basar; ama birden çok bağ birikir.
-LISTE_TOPLAMA = "norm2"
+#:   GERÇEK VERİ (seto, 147 sanatçı, 793 liste, 2026-11-29):
+#:                         MRR             @10            ilk 10 görünürlük
+#:     liste   max→norm2   0,074 → 0,113   0,14 → 0,21    10 → 20
+#:     melez   max→norm2   0,013 → 0,023   0,03 → 0,05     4 → 5
+#:     fark (liste)  MRR +0,039 [+0,016 +0,062]  @10 +0,075 [+0,034 +0,116]
+#:     fark (melez)  MRR +0,010 [+0,005 +0,017]  @10 +0,020 [+0,007 +0,041]
+#:                   @50 +0,054 [+0,020 +0,095]
+#:
+#: İsabet iki yolda da arttı; ama TEK BAŞINA liste yolunun ilk 10'u iki kat
+#: daha «görünür» oldu — çok bağlı aday, sahnenin merkezindeki, büyük
+#: olasılıkla zaten bildiğin sanatçı. Ölçüt «hiç duymadığım sanatçı» ve proje
+#: bu bedeli daha önce de reddetti (`KANIT_BUZULMESI`, k=4). Melezde aynı
+#: kazanç neredeyse bedelsiz (4 → 5). KURAL iki yola aynı uygulandı: isabet
+#: kazancı ancak popülerlik bedeli küçükse alınır. Sonuç: tek başına liste
+#: yolu MAX, melezin liste girdisi norm2 (`adaylar.MELEZ_LISTE_TOPLAMA`).
+LISTE_TOPLAMA = "max"
 TOPLAMALAR = ("max", "norm2", "toplam")
 
 

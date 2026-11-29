@@ -740,7 +740,7 @@ def bilincli_uzaklik(
 
 def liste_birlikteligi(
     conn: sqlite3.Connection, calisma_id: str, eksen: int, *,
-    sanatci_adedi: int | None = None, adet: int = 12,
+    sanatci_adedi: int | None = None, adet: int = 12, toplama: str | None = None,
 ) -> list[Aday]:
     """Çalma listesi birlikteliğinden PARÇA adayları (`python/discover/calma_listesi.py`).
 
@@ -768,7 +768,8 @@ def liste_birlikteligi(
     if sanatcilar.empty:
         return []
     kume_adi = _eksen_adi(conn, calisma_id, eksen)
-    parcalar = aday_parcalar(conn, list(sanatcilar.index), adet=adet)
+    parcalar = aday_parcalar(conn, list(sanatcilar.index), adet=adet,
+                             **({"toplama": toplama} if toplama else {}))
 
     adaylar: list[Aday] = []
     for p in parcalar:
@@ -899,6 +900,11 @@ def ses_benzerligi(
 #: bakılacak; o yüzden ağırlık sabit olarak burada duruyor, gömülü değil.
 MELEZ_AGIRLIK = (1.0, 2.0)
 
+#: Melezin LİSTE girdisi bağları norm2 ile toplar; tek başına liste yolu MAX
+#: (`calma_listesi.LISTE_TOPLAMA`). Gerçek veride melezde isabet anlamlı arttı,
+#: popülerlik neredeyse değişmedi (karar günlüğü (24)).
+MELEZ_LISTE_TOPLAMA = "norm2"
+
 
 def melez(
     conn: sqlite3.Connection, calisma_id: str, eksen: int, *, adet: int = 12
@@ -920,7 +926,8 @@ def melez(
 
     Kaynaşma skor toplamı DEĞİL sıra toplamı; gerekçesi `melez_sirala`'da.
     """
-    liste = liste_birlikteligi(conn, calisma_id, eksen, adet=adet * 4)
+    liste = liste_birlikteligi(conn, calisma_id, eksen, adet=adet * 4,
+                               toplama=MELEZ_LISTE_TOPLAMA)
     ses = ses_benzerligi(conn, calisma_id, eksen, adet=adet * 4)
     if not liste and not ses:
         return []

@@ -150,7 +150,9 @@ def test_aday_parcalar_ayri_listeleri_sayar():
     assert p["sanatci"] == "Yeni"
     assert p["birlikte"] == 3, f"3 ayrı liste var, {p['birlikte']} sayıldı"
     assert p["bag_sayisi"] == 2 and set(p["kaynaklar"]) == {"sahip", "ikinci"}
-    assert p["skor"] > p["pmi"], "iki bağ norm2 ile birikmeli"
+    assert p["skor"] == p["pmi"], "tek başına liste yolu MAX: skor en güçlü bağ"
+    n2 = C.aday_parcalar(conn, ["Sahip", "Ikinci"], toplama="norm2")[0]
+    assert n2["skor"] > n2["pmi"], "melezin girdisinde iki bağ norm2 ile birikmeli"
 
 
 def test_birliktelik_hazir_listelerle():

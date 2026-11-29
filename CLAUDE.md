@@ -410,8 +410,9 @@ Bu yüzden mutlak seviye değil, yöntemler arası KIYAS güvenilirdir.
 sanatçılarının ADIYLA aranarak toplandığı için gizlenenin kendi aramasıyla gelmiş
 liste derlemden çıkarılır (sızıntı; `--gevsek` eski protokol). Komut satırı
 varsayılanları üretimin sabitleridir. Açık sınama yatağı: `scripts/acik_sinama.py`
-(iki uydurma dinleyici, kişisel veri yok). Kıyas: `--liste-toplama max,norm2`
-eşli bootstrap aralığı yazar. Karar günlüğü (23).
+(iki uydurma dinleyici, kişisel veri yok). Bayraksız koşu ÜRETİMİ ölçer; kıyas:
+`--liste-toplama max,norm2` eşli bootstrap aralığı ve popülerlik farkı yazar.
+Karar günlüğü (23), (24).
 
 Değerlendirme kodu üretim kodunu ÇAĞIRIR ama kopyalamaz; kopyalarsa üretimdeki
 hatayı ölçemez. Kopyalanması gereken tek yer üretimin değerlendirmeyi imkânsız
@@ -498,7 +499,7 @@ başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uy
   başlayabiliyor (`/basla` → sanatçı listesi), `/gizlilik` + hesap silme var, dağıtım
   paketi hazır (`Dockerfile`, `docker-compose.yml` + Caddy, `docs/yayin.md`).
 - **Çalıştırma:** `./calistir.sh` (ortamı kurar, sunucuyu açar, tarayıcıyı getirir).
-- **Testler:** `.venv/bin/python -m pytest` — 340 test (bulutta 339 geçiyor; biri `librosa` ister). Temiz kurulumda
+- **Testler:** `.venv/bin/python -m pytest` — 341 test (bulutta 340 geçiyor; biri `librosa` ister). Temiz kurulumda
   `python-multipart` ve `httpx` gerekiyor (requirements'ta). Test gerçek
   `data/`ya YAZMAMALI; yeni testler (`tests/test_kesif.py`) geçici dizin ve
   ağsız sahte Deezer istemcisi kullanıyor.
@@ -534,10 +535,10 @@ başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uy
   parolayı değiştir, dosyanın iznini daralt.
 
 ### Sıradaki işler (öncelik sırasıyla)
--3. Liste yolu `norm2` toplamayla üretimde (karar günlüğü (23), açık sınamada
-   ölçüldü). Mac'te gerçek veride doğrula: `python -m python.degerlendirme
-   --liste-toplama max,norm2`; kaybederse `LISTE_TOPLAMA = "max"`. Sonra adayları
-   yeniden üret: `python -m python.discover.adaylar --tum-eksenler`.
+-3. Gerçek veride ölçüldü (karar günlüğü (24)): melezin liste girdisi `norm2`,
+   tek başına liste yolu `max` (norm2 orada popülerliği 10 → 20 yaptı). Adayları
+   yeniden üret: `python -m python.discover.adaylar --tum-eksenler`. Açık: melez
+   ölçümü kesmesiz, üretim `4 × adet`'te kesiyor — ölçülecek.
 -2. Bulut oturumunda gerçek veri: kullanıcı `scripts/bulut_paketi.sh` çalıştırınca Drive'daki
    `Kesif-bulut/kesif-veri-parca-*` parçalarını indir, birleştir, sonra `degerlendirme
    --baglam-disi dil|ruh|hepsi` ile temel ölçümü kıyasla (karar günlüğü 2026-11-13 (22)).

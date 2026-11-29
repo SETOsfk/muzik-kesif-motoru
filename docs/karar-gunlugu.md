@@ -2905,3 +2905,43 @@ albüm yan panelde kapağı ve 30 sn önizlemesiyle kılıftan çıkan plak olar
 lejant bir tarzı süzer. Deste yüklenirken pikapta plak döner; az hareket
 tercihinde dönen plaklar durur.
 
+### 2026-11-29 (24) — Gerçek veride ölçüldü: melez norm2, tek başına liste yolu max
+
+Kullanıcı (23)'teki kapıyı kendi Mac'inde koştu
+(`python -m python.degerlendirme --liste-toplama max,norm2`; 147 sanatçı,
+793 liste, 288 kütüphane + 4.534 havuz gömüsü; sıkı protokol):
+
+| yol | toplama | tavan | @10 | @50 | MRR | ilk 10 görünürlük |
+|---|---|---|---|---|---|---|
+| liste | max | 99/147 | 0,14 | 0,29 | 0,074 | 10 |
+| liste | norm2 | 99/147 | 0,21 | 0,32 | 0,113 | **20** |
+| melez | max | 102/147 | 0,03 | 0,12 | 0,013 | 4 |
+| melez | norm2 | 102/147 | 0,05 | 0,18 | 0,023 | 5 |
+| ses | — | 78/147 | 0,00 | 0,01 | 0,001 | 4 |
+
+Eşli fark (norm2 − max, %90): liste MRR +0,039 [+0,016 +0,062], @10 +0,075
+[+0,034 +0,116]; melez MRR +0,010 [+0,005 +0,017], @10 +0,020 [+0,007 +0,041],
+@50 +0,054 [+0,020 +0,095]. Açık sınamayla aynı yönde: isabet iki yolda da arttı.
+
+**Ama tek başına liste yolunun ilk 10'u iki kat «görünür» oldu (10 → 20).**
+Birden çok bağı olan aday sahnenin merkezindeki sanatçı; büyük olasılıkla
+zaten bilinen. Ölçüt «hiç duymadığım sanatçı» ve proje aynı bedeli daha önce
+reddetti (k=4 büzülme, popülerlik üç katı). Melezde aynı kazanç neredeyse
+bedelsiz (4 → 5) — ses ağırlığı (1:2) ilk 10'u ses adaylarında tutuyor.
+
+**Karar — aynı kural iki yola:** isabet kazancı ancak popülerlik bedeli küçükse
+alınır. Tek başına liste yolu `max` (`calma_listesi.LISTE_TOPLAMA`), melezin
+liste girdisi `norm2` (`adaylar.MELEZ_LISTE_TOPLAMA`). İki ayar da bu ölçümde
+var; yeni koşu gerekmedi. `degerlendirme` bayraksız üretimi ölçüyor (liste max,
+melez norm2); `--liste-toplama a,b` yöntem kıyasında iki yolu birlikte değiştirir.
+Rapor artık kütüphanenin KENDİ görünürlük medyanını yazıyor (eskiden sabit «6»)
+ve eşli kıyas popülerlik farkını aralığıyla veriyor.
+
+**Açık kalanlar:**
+- Melez ölçümü kesmesiz sıraları kaynaştırıyor; üretim her kaynağı `4 × adet`
+  sanatçıda kesiyor (RRF k=60 düz, derindeki aday da puan alır). Ölçülecek.
+- Ses yolu sıkı protokolde zayıf: tavan 78/147, ilk 50'de %1; yüzdelik 0,083
+  (rastgele 0,5) — sıralama rastgele değil ama havuz büyük. Gerçek kararlarda
+  ise en çok beğenilen yol buydu (K21). Vekil ölçütün sınırı; karar biriktikçe
+  Thompson payı bunu zaten tartıyor.
+
