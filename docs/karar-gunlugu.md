@@ -3067,3 +3067,251 @@ düşüren γ aday olamaz (`motor.ERISIM_BEDELI_TAVANI`). Girdisiz modelde seçi
 **Test hijyeni.** İki web testi oturum ara katmanı üzerinden depo kökünde
 `data/db/ortak.sqlite` yaratıyordu (Mac'te gerçek ortak veritabanı). `tests/conftest.py`
 ortak ve kullanıcı yollarını her testte geçici dizine yönlendiriyor.
+### 2026-11-13 (26) — Plak katmanı: derinlik, yeni tema değil
+
+**İstek:** «Tasarım tarafını güncellemek istiyorum… müzikle alakalı olsun,
+güzel olsun, 3D bile olabilir.»
+
+- **Tema değiştirilmedi.** İKİ AY altı hafta önce seçildi, token disiplini
+  sağlam; dördüncü kez sıfırdan boyamak yerine temanın «ortada tek nesne»
+  kuralı müziğe bağlandı: nesne artık plak kılıfı.
+- **Keşfet:** kapağın arkasında plak; çalarken dışarı kayar, göbek etiketi
+  (kapağın kendisi) 1,8 sn'de bir tur döner. Kart `perspective` içinde;
+  fareyle eğilir, sürüklenirken `rotateY` alır, üstünde ışık gezer.
+  `.caliyor` yalnız `<audio>` olaylarının yansıması (K23: süs durum taşımaz).
+- **Sen → Müzik evrenin:** `sen.evren` üyelik matrisini (K3) SVD ile üç
+  boyuta indirir; işaret sabit (aynı veri aynı harita), açıklanan değişim payı
+  arayüzde yazılı. En az 4 tarz ve 8 albüm ister (c tarz → en çok c−1 boyut).
+  Renkler `TARZ_RENKLERI`; kâğıt zeminde, çünkü palet kâğıtta doğrulandı.
+- **Elenenler:** three.js/WebGL (≈600 KB, birkaç yüz nokta için gereksiz);
+  ses analizörüyle tepki veren görsel (önizlemeler çapraz kökten, CORS'suz
+  `AnalyserNode` sıfır okur — sahte hareket «tutulamayacak söz» olurdu).
+- **Sınanmayan:** gerçek 302 albümlük kütüphanede evrenin okunurluğu (bulutta
+  sentetik 43 albümle bakıldı) ve gerçek cihazda çalarken dönüş (başsız
+  tarayıcı önizlemeyi çalmadı; sınıf elle verilerek görüntülendi).
+
+### 2026-11-13 (27) — Tek komut, bağlam listesi ölçümü, bulut için veri paketi
+
+- **`./calistir.sh`**: sanal ortamı gerekirse kurar, sunucuyu kullanıcının
+  kendi `data/`sıyla açar, hazır olunca tarayıcıyı açar. Örnek verili bir demo
+  modu yazılıp aynı gün SİLİNDİ (kullanıcı: «zaten verimiz var»); ayrıca
+  sunucu demo sırasında depo kökünde `data/cache` açıyordu.
+- **Bağlam listeleri** (`calma_listesi.baglam_turu`, `sanatci_kumeleri`):
+  başlığı dil ya da ruh hâli/etkinlik söyleyen listeler sınıflanıyor;
+  `degerlendirme --baglam-disi dil|ruh|hepsi` onları saymadan ölçer.
+  VARSAYILAN DEĞİŞMEDİ (K19) — «Sıradaki işler» 2'nin ölçüm aracı. Üretim
+  (`birliktelik`) aynı parametreyi alıyor ama kimse geçirmiyor. Yan kazanç:
+  `pmi_tablosu` listeleri artık üretimin işleviyle okuyor (kopya azaldı).
+  **ÖLÇÜLMEDİ:** bulut oturumunda gerçek veri yok.
+- **Neden ölçülemedi:** `data/db` Drive'da duruyor ama bağlayıcı dosya başına
+  10 MB'ı geçirmiyor (ortak.sqlite 28 MB, 1.sqlite 12 MB). `scripts/bulut_paketi.sh`
+  yayın paketini 9 MB'lık parçalara bölüp Drive'a koyar; sonraki oturum
+  parçaları indirip birleştirir ve K19 ölçümlerini gerçek veride koşar.
+- **Listem:** kapağın arkasında plak ucu; boş raf çizimli ve tek eylemli.
+
+### 2026-11-28 (28) — Liste yolu: bağlar toplanıyor, ölçüm sızıntısız ve üretimle aynı
+
+**İstek:** «En güçlü, en sağlam öneri motoru, en ilgi çekici tasarımla.»
+Gerçek veri bulut oturumuna gelmedi (Drive bağlayıcısı 10 MB sınırı); ölçüm
+herkese açık bir sınama yatağında yapıldı ve kullanıcının Mac'inde aynı komutla
+doğrulanacak.
+
+**Sınama yatağı** (`scripts/acik_sinama.py`): iki uydurma dinleyici — A, proje
+sahibinin türlerine yakın (124 sanatçı, 10 eksen); B bambaşka (120 sanatçı,
+10 eksen) — ve projenin kendi hasat koduyla Deezer listeleri (423 + 393 liste).
+Eksenler elle seçilmiş tür gruplarıdır, FCM değil; ses yolu ölçülmez (gömü yok).
+
+**Bulunanlar, üçü de ölçüm düzeneğinde:**
+1. *Sızıntı.* Listeler kütüphane sanatçılarının ADIYLA aranıyor; gizlenen
+   sanatçının kendi aramasıyla gelmiş liste derlemde kalıyordu. Gerçekte hiç
+   duymadığın sanatçı için öyle liste olmaz. Sıkı protokol (varsayılan) bu
+   listeleri gizleme başına çıkarır — hem liste hem ses havuzundan. Etkisi
+   (MRR, sıkı − gevşek): A −0,017 [−0,045 +0,013], B −0,043 [−0,072 −0,014].
+   Sızıntı yalnız seviyeyi değil KARARI da bozuyordu: gevşek protokolde
+   B'de `norm2`nin kazancı anlamsız görünüyordu (+0,032 [−0,018 +0,082]).
+   Tutucu: listeyi ilk bulan arama kayıtlı, sayılar alt sınır.
+2. *Varsayılanlar üretimde değildi.* `python -m python.degerlendirme`
+   bayraksız ham PMI'yı, büzülmesiz ve 1:1 melezle ölçüyordu; üretim npmi,
+   k=1 ve 1:2 kullanıyor. Artık varsayılanlar üretimin sabitleri; liste yolu
+   üretimin `birliktelik` + `birliktelik_sirala` işlevlerini çağırıyor (K19).
+3. *Tohum farkı.* Üretim eksenin en çok albümü olan 8 sanatçısını tohum
+   alıyordu, ölçüm eksenin tamamını. Üretim artık tamamını alıyor.
+
+**Yöntem: bağların toplanışı** (`calma_listesi.LISTE_TOPLAMA`). Eskiden en
+güçlü TEK bağ (MAX). Sıkı protokol, eşli bootstrap (birim: gizlenen sanatçı, %90):
+
+| | A: MRR | A: @10 | B: MRR | B: @10 | ilk 10 görünürlük (A / B) |
+|---|---|---|---|---|---|
+| max (eski) | 0,219 | 0,47 | 0,167 | 0,37 | 4 / 6 |
+| **norm2** | **0,301** | 0,52 | **0,226** | 0,46 | 5 / 6 |
+| toplam | 0,290 | 0,54 | 0,238 | 0,44 | 6 / 6 |
+| norm2 − max | +0,082 [+0,047 +0,118] | +0,056 [0 +0,113] | +0,059 [+0,016 +0,104] | +0,092 [+0,033 +0,150] | |
+
+`toplam` ile `norm2` ayrılamıyor (A −0,011 [−0,033 +0,011], B +0,012
+[−0,005 +0,030]). `norm2` seçildi: sanatçı başına görünürlük artışı yarı
+yarıya (A +0,95 [+0,65 +1,26] vs +1,77; B +0,55 vs +0,73) — ölçüt «hiç
+duymadığım sanatçı», popülerlik bir bedel. İkisi de kütüphanenin kendi
+medyanının (8) altında. Denenip ELENENLER (iki kişilikte de tutarlı kazanç
+yok ya da kayıp): bağlam listelerini dışlamak (dil/ruh hâli), liste ağırlığı
+(`log`, `ters`), asgari liste 1 ya da 3, LSA gömüsü (çok kötü), yeniden
+başlatmalı rastgele yürüyüş (A'da anlamsız, B'de iyi — tutarsız), gömüyle RRF.
+
+**Kart dürüstlüğü (K7).** «N ayrı listede birlikte» çift sayılarının
+toplamıydı: iki eksen sanatçısını birden içeren liste iki kez sayılıyordu ve
+«≤3 liste = zayıf kanıt» uyarısını gizleyebiliyordu. Artık gerçekten AYRI
+liste sayısı. Gerekçe, birden çok bağı olan adayda «tarzının k sanatçısına
+bağlı; en güçlü bağ» diyor.
+
+**Doğrulama (kullanıcının Mac'inde):**
+`python -m python.degerlendirme --liste-toplama max,norm2` — iki ayarı aynı
+gizlemelerde koşar, eşli farkı yazar. Gerçek veride `norm2` kaybederse
+`LISTE_TOPLAMA = "max"` geri alınır. Mevcut adaylar eski kuralla üretildi:
+`python -m python.discover.adaylar --tum-eksenler`.
+
+**Tasarım (K23'ün devamı):** Keşfet kartı iki yüzlü — gerekçeye ya da
+«Neden?» etiketine dokununca (ya da N) kart döner, arkada «iç kapak»:
+gerekçenin tamamı ve dayandığı sayılar künye satırlarında (`gerekce.kanit`;
+cümleyle AYNI dayanaktan, yeni iddia yok; çapasız CLAP skoru bilerek
+gösterilmez, K13). «Müzik evrenin»: tarz adları merkezlerinde, dokunulan
+albüm yan panelde kapağı ve 30 sn önizlemesiyle kılıftan çıkan plak olarak;
+lejant bir tarzı süzer. Deste yüklenirken pikapta plak döner; az hareket
+tercihinde dönen plaklar durur.
+
+### 2026-11-29 (29) — Gerçek veride ölçüldü: melez norm2, tek başına liste yolu max
+
+Kullanıcı (28)'teki kapıyı kendi Mac'inde koştu
+(`python -m python.degerlendirme --liste-toplama max,norm2`; 147 sanatçı,
+793 liste, 288 kütüphane + 4.534 havuz gömüsü; sıkı protokol):
+
+| yol | toplama | tavan | @10 | @50 | MRR | ilk 10 görünürlük |
+|---|---|---|---|---|---|---|
+| liste | max | 99/147 | 0,14 | 0,29 | 0,074 | 10 |
+| liste | norm2 | 99/147 | 0,21 | 0,32 | 0,113 | **20** |
+| melez | max | 102/147 | 0,03 | 0,12 | 0,013 | 4 |
+| melez | norm2 | 102/147 | 0,05 | 0,18 | 0,023 | 5 |
+| ses | — | 78/147 | 0,00 | 0,01 | 0,001 | 4 |
+
+Eşli fark (norm2 − max, %90): liste MRR +0,039 [+0,016 +0,062], @10 +0,075
+[+0,034 +0,116]; melez MRR +0,010 [+0,005 +0,017], @10 +0,020 [+0,007 +0,041],
+@50 +0,054 [+0,020 +0,095]. Açık sınamayla aynı yönde: isabet iki yolda da arttı.
+
+**Ama tek başına liste yolunun ilk 10'u iki kat «görünür» oldu (10 → 20).**
+Birden çok bağı olan aday sahnenin merkezindeki sanatçı; büyük olasılıkla
+zaten bilinen. Ölçüt «hiç duymadığım sanatçı» ve proje aynı bedeli daha önce
+reddetti (k=4 büzülme, popülerlik üç katı). Melezde aynı kazanç neredeyse
+bedelsiz (4 → 5) — ses ağırlığı (1:2) ilk 10'u ses adaylarında tutuyor.
+
+**Karar — aynı kural iki yola:** isabet kazancı ancak popülerlik bedeli küçükse
+alınır. Tek başına liste yolu `max` (`calma_listesi.LISTE_TOPLAMA`), melezin
+liste girdisi `norm2` (`adaylar.MELEZ_LISTE_TOPLAMA`). İki ayar da bu ölçümde
+var; yeni koşu gerekmedi. `degerlendirme` bayraksız üretimi ölçüyor (liste max,
+melez norm2); `--liste-toplama a,b` yöntem kıyasında iki yolu birlikte değiştirir.
+Rapor artık kütüphanenin KENDİ görünürlük medyanını yazıyor (eskiden sabit «6»)
+ve eşli kıyas popülerlik farkını aralığıyla veriyor.
+
+**Açık kalanlar:**
+- Melez ölçümü kesmesiz sıraları kaynaştırıyor; üretim her kaynağı `4 × adet`
+  sanatçıda kesiyor (RRF k=60 düz, derindeki aday da puan alır). Ölçülecek.
+- Ses yolu sıkı protokolde zayıf: tavan 78/147, ilk 50'de %1; yüzdelik 0,083
+  (rastgele 0,5) — sıralama rastgele değil ama havuz büyük. Gerçek kararlarda
+  ise en çok beğenilen yol buydu (K21). Vekil ölçütün sınırı; karar biriktikçe
+  Thompson payı bunu zaten tartıyor.
+
+
+### 2026-11-29 (30) — Plak köşesi: pikap, çalar şeridi, sıcak oda
+
+**İstek:** «Siteyi daha da güzelleştir. Plak kısmı daha ilgi çekici ve rahat
+kontrol edilebilir gözüksün… cozy bir müzik dükkânına, bir müzik köşesine
+girilmiş gibi hissettirmeli.» Örnek verilen ai-website-cloner-template'in
+yığını (Next.js) alınmadı (K15); yöntemi alındı: masaüstü/telefon önce-sonra
+görüntüsü, konsol hatası ve yatay taşma denetimi, etkileşim sınaması.
+
+**Denetimin kendisi bozuktu (ölçüldü, başsız Chromium):**
+1. İlk basış çalıp hemen durduruyordu: `ilk()` sesi yakalama evresinde
+   başlatıyor, aynı hareketin işleyicisi `calDurdur()` ile durduruyordu (çal
+   düğmesi, plak, «Başla», boşluk). (26)'deki «başsız tarayıcı önizlemeyi
+   çalmadı» notunun sebebi buydu. Artık hareket kendisi çal/durdur ise `ilk()`
+   başlatmıyor.
+2. Plağa dokunmak hiç çalmıyordu: `setPointerCapture`tan sonra pointerup'ın
+   hedefi kart, `closest('.dk-gorsel')` hep boştu. Yer pointerdown'da saklanıyor.
+3. Kart değişince eski sesin geç gelen olayları yeni kartı boyayabiliyordu.
+   `sesSahibi`: olaylar yalnız sesin ait olduğu karta yazılır.
+
+**Pikap:** kılıf + plak + ton kolu. Dururken plak kılıfta, çalarken dışarı
+kayar, göbek döner, kol plağa iner; kolun açısı önizlemenin ilerleyişi (18° dış
+oluk → 34,6° iç oluk, geometriden). Kaynak `<audio>`; `--ilerleme` yalnız
+yansıma (K23). Çalar şeridi: büyük çal düğmesi, çalan parça, sarılabilir
+ilerleme (yerel `<input type="range">`, klavyeyle de), süre; önizleme yoksa
+kapalı ve «önizleme yok».
+
+**Yerleşim:** masaüstünde (≥1000 px) kart yatay: solda pikap, sağda ad,
+gerekçenin tamamı, bağlantılar. Dikey kartta plak sıkışıyor ve 1440×900'de
+karar düğmeleri katlamanın altında kalıyordu. Telefonda kart kısaysa (kendi
+yüksekliği ≤560 px, container query) rozetler ve bağlantılar yalnız iç
+kapakta; kısa telefonda günlük sayaç gizli (bugünkü karar ve seri Listem'de).
+Kılıf: 1440×900'de 200 → 275 px, 390×664'te 97 → 111 px; düğmeler 1280×720'de
+de görünür.
+
+**Oda:** sıcak krem kâğıt (#f3efe7 → #f2e9da), kahve-siyah mürekkep; ikincil
+metin kontrastı 4,2 → 4,7. Lamba ışığı + kâğıt dokusu sabit bir katmanda
+(iOS `background-attachment: fixed` tanımıyor). Tarz çipleri kraft kasa
+ayracı, deste ve Listem ceviz rafta, karar düğmeleri amfi tuşu. Renk anlamı
+aynı. Eşlenen: `grafik.PALET`, `theme-color`, manifest, çevrimdışı sayfası;
+`sw.js` v10.
+
+**Sınama:** 16 etkileşim iddiası (demo veri, geçici dizin) geçti; pytest 343.
+**Sınanmayan:** gerçek iPhone'da ilerleme tutamağının parmakla kullanımı.
+
+### 2026-11-29 (31) — Sade dil, renkli sayı kutuları, kaydırınca beliren kartlar
+
+**İstek:** «Daha basit ve anlaşılabilir bir dil kullan; "Meshuggah benzerliği
+0,05" gibi sayılar kimsenin umrunda değil. Sayı kutuları hep beyaz kutuda
+siyah yazı; daha renkli ya da farklı olabilir. Animasyon, illüstrasyon
+kullanabilirsin. Apple'ın ve güçlü tasarımlı sitelerin dilini incele.»
+
+**Gerekçe dili (K7'nin gösterimi değişti, ilkesi değil):** cümle sayı
+yazmıyor; kanıtın gücü sözcükle («sık sık», «birkaç listede · zayıf bağ»).
+Sözcük ortak liste sayısından eşikle seçiliyor (≤3 zayıf, ≥8 «pek çok»), sayı
+`dayanak`ta duruyor — doğrulanabilir, uydurma yok. Künyeden bağ gücü (PMI) ve
+eşleşen parça sayısı çıktı; «skor düzeltildi» gibi uygulama ayrıntısı da.
+Ada ek getirmeyen kalıp («TOOL dinleyenlerin…»): ünlü uyumu ada göre değişmez.
+
+**Sayı kutuları:** Listem, Sayılarla sen ve Sen'deki kutular kapak paletinden
+düz renk alanı (gece, kiremit, hardal, çam, gül kurusu; sırayla), büyük serif
+sayı, köşeden taşan çizim (tek sırada plak, çiftte iki ay), üstüne gelince
+çizim döner. Apple'dan alınan: büyük sayı + altında tek kısa satır, düz renkli
+karo, cömert köşe. Renk sıradan gelir, anlam taşımaz; yazılı etiket hep yanında.
+
+**Hareket:** sayılar görünür olunca sıfırdan sayarak gelir (`uygulama.js`;
+yalnız tamsayı/yüzde, gerçek değer HTML'de — betik çalışmazsa sayı yine
+doğru). Kutular ve kartlar kaydırınca belirir: yerel CSS view timeline,
+kütüphane yok; desteklemeyen tarayıcı bir şey kaybetmez, az hareket
+tercihinde ikisi de kapalı.
+
+### 2026-12-09 (32) — İki dal birleşti: motor dalı + plak dalı
+
+Motor dalı (`serene-bohr`, 8 Kasım: RP3β + EASE + füzyon, insan çiftleri, karar
+sınaması, keşif cezası) ile plak dalı (`compassionate-faraday`, 29 Kasım: plak
+katmanı, liste yolunda bağ toplama, sade dil) ayrı ayrı `main`'den çıkmıştı ve
+hiç birleşmemişti. `main` 29 Eylül'de kalmıştı. Önce `main` plak dalına ileri
+sarıldı, sonra motor dalı onunla birleştirildi. Plak dalının günlük kayıtları
+(21)–(26) çakışmasın diye (26)–(31) oldu; kod ve belgelerdeki göndermeler de.
+
+**Tek yöntem gerektiren yer: ölçüm sızıntısı.** İki dal aynı sızıntıyı
+(gizlenenin ADIYLA bulunmuş listeler) bağımsız olarak düzeltmişti:
+- Plak dalı: listeyi İLK bulan aramaya (`tohum_sanatci`) bakıyordu. Kendi
+  belgesinde «tutucu, sayılar alt sınır» diye yazılıydı.
+- Motor dalı (`sizinti_listeleri`): önbellekteki BÜTÜN arama yanıtlarına bakıyor;
+  liste ancak gizlenen dışındaki bir aramayla da bulunduysa kalıyor. Ses
+  havuzunda `PARCA_ASGARI_LISTE` eşiğinin altına düşen sanatçıyı da çıkarıyor.
+
+Seçilen: motor dalının kuralı, plak dalının liste yolu hesabıyla (üretimin
+`birliktelik` + `birliktelik_sirala` işlevleri, üretim varsayılanları; K19).
+Gerekçe: kural daha doğru ve motor sayıları onunla ölçülmüştü. Önbellek yoksa
+iki kural aynı sonucu veriyor (plak dalının sınaması değişmeden geçti).
+`--gevsek` ile `--eski-protokol` artık aynı bayrak. İnsan çifti sınamasının
+liste yolu da üretim işlevine geçti (ayar aynı: npmi, büzülme 1, en güçlü bağ).
+
+**Ölçülmedi:** Gerçek veri bu oturumda yok. Motor sayıları (MRR 0,152 ve
+diğerleri) birleşik kodla Mac'te yeniden koşulup doğrulanmalı. Testler: 368,
+hepsi geçiyor; Python 3.9 ortamında da denendi (kullanıcının `.venv`'i).

@@ -233,6 +233,110 @@ def test_eksen_haritasi_kendini_icermez():
         assert "a" not in harita["a"]
 
 
+
+# --------------------------------------------------------------------------- #
+# 4. Sıkı protokol ve üretimle aynı varsayılanlar (2026-11-28)
+# --------------------------------------------------------------------------- #
+
+def _protokol_db(tohum_x="x"):
+    """a ve b aynı eksende; x (gizlenecek) a ile YALNIZ x'in aramasıyla bulunmuş
+    listelerde yan yana. `tohum_x` o listelerin kaydedilen araması."""
+    import python.degerlendirme as D
+    from python.db import baglan
+
+    # Gömü klasörleri yok: ses yolu boş kalsın, gerçek data/ taranmasın.
+    D.GOMU_KLASOR = D.PARCA_GOMU = Path(tempfile.gettempdir()) / "kesif-sinama-yok"
+    conn = baglan(":memory:")
+    with conn:
+        conn.execute("INSERT INTO clusters (kume_id, calisma_id, kullanici_adi, stabil_mi) VALUES (0,'c','e',1)")
+        for ad in ("a", "b", "x"):
+            conn.execute("INSERT INTO albums (album_id, artist, title) VALUES (?,?,?)", (f"alb_{ad}", ad, "t"))
+            conn.execute("INSERT INTO memberships VALUES (?,0,1.0,'c')", (f"alb_{ad}",))
+        listeler = [(i, tohum_x, ["a", "x", f"d{i}"]) for i in range(1, 4)]
+        listeler += [(i, "b", ["b", "y", f"d{i}"]) for i in range(10, 13)]
+        for lid, tohum, uyeler in listeler:
+            conn.execute("INSERT INTO calma_listesi (liste_id, baslik, tohum_sanatci) VALUES (?,?,?)",
+                         (lid, f"l{lid}", tohum))
+            for sira, ad in enumerate(uyeler):
+                conn.execute("INSERT INTO liste_parca (liste_id, sira, sanatci, sanatci_anahtar, parca) "
+                             "VALUES (?,?,?,?,?)", (lid, sira, ad, ad, f"p{sira}"))
+    return conn
+
+
+def _sira(sonuc, yol, ad):
+    return dict(sonuc[yol]["ayrinti"])[ad]
+
+
+def test_siki_protokol_gizlenenin_aramasini_cikarir():
+    """x'i a'ya bağlayan listeler YALNIZ x aranırken bulunduysa, x gizliyken
+    o listeler sayılmaz: gerçekte hiç duymadığın sanatçının listesi olmaz."""
+    from python.degerlendirme import calistir
+
+    conn = _protokol_db(tohum_x="x")
+    assert _sira(calistir(conn, calisma="c"), "liste_birlikteligi", "x") is None, \
+        "sıkı protokolde x bulunmamalı"
+    assert _sira(calistir(conn, calisma="c", gevsek=True), "liste_birlikteligi", "x") == 1, \
+        "gevşek (eski) protokolde x bulunur — sızıntının kendisi"
+    # Aynı listeleri BAŞKA bir sanatçının araması bulduysa liste meşrudur.
+    conn = _protokol_db(tohum_x="a")
+    assert _sira(calistir(conn, calisma="c"), "liste_birlikteligi", "x") == 1
+
+
+def test_ses_havuzu_da_siki():
+    """Sızan listeden gelmiş satır ses havuzundan da düşer (`haric_satir`)."""
+    from python.degerlendirme import SesErisimi
+
+    kutup = {"a": _v(1, 0, 0)[None, :], "b": _v(0, 1, 0)[None, :]}
+    havuz = {"x": _v(1, 0.1, 0)[None, :], "y": _v(1, 0.2, 0)[None, :]}
+    ses = SesErisimi(kutup, havuz)
+    dusen = np.array([a == "x" for a in ses.havuz_sahip])
+    assert "x" not in ses.sirala("x", {"a", "b"}, haric_satir=dusen)
+    assert "x" in ses.sirala("x", {"a", "b"}), "düzeltmesiz (eski) protokolde x kalır"
+    assert "y" in ses.sirala("x", {"a", "b"}, haric_satir=dusen), "başka aramalarla gelen satır kalır"
+
+
+def test_varsayilanlar_uretimle_ayni():
+    """Komut satırı ve `calistir` üretimin ölçtüğünü ölçmeli (K19)."""
+    import inspect
+
+    from python.degerlendirme import ayarlar_coz, ayristirici_kur, calistir
+    from python.discover.adaylar import MELEZ_AGIRLIK, MELEZ_LISTE_TOPLAMA
+    from python.discover.calma_listesi import KANIT_BUZULMESI, LISTE_AGIRLIGI, LISTE_TOPLAMA
+
+    v = {k: p.default for k, p in inspect.signature(calistir).parameters.items()}
+    assert (v["olcut"], v["buzulme"], v["liste_agirlik"], v["melez_agirlik"], v["liste_toplama"],
+            v["melez_toplama"], v["gevsek"]) \
+        == ("npmi", KANIT_BUZULMESI, LISTE_AGIRLIGI, MELEZ_AGIRLIK, LISTE_TOPLAMA, MELEZ_LISTE_TOPLAMA, False)
+    a = ayristirici_kur().parse_args([])
+    assert (a.olcut, a.buzulme, a.liste_agirlik, a.gevsek) == ("npmi", KANIT_BUZULMESI, LISTE_AGIRLIGI, False)
+    assert ayarlar_coz(a) == [(LISTE_TOPLAMA, MELEZ_LISTE_TOPLAMA)], "bayraksız koşu üretimi ölçmeli"
+    assert ayarlar_coz(ayristirici_kur().parse_args(["--liste-toplama", "max,norm2"])) \
+        == [("max", "max"), ("norm2", "norm2")], "yöntem kıyasında iki yol birlikte değişir"
+    assert tuple(float(x) for x in a.melez_agirlik.split(",")) == tuple(MELEZ_AGIRLIK)
+
+
+def test_melez_kendi_toplamasini_kullanir():
+    """Üretimde melezin liste girdisi `MELEZ_LISTE_TOPLAMA`, tek başına liste
+    yolu `LISTE_TOPLAMA`; ölçüm de ikisini ayrı ayrı uygulamalı (K19)."""
+    from python.degerlendirme import calistir
+
+    conn = _protokol_db(tohum_x="a")
+    karma = calistir(conn, calisma="c", liste_toplama="max", melez_toplama="norm2")
+    duz_max = calistir(conn, calisma="c", liste_toplama="max", melez_toplama="max")
+    duz_n2 = calistir(conn, calisma="c", liste_toplama="norm2", melez_toplama="norm2")
+    assert karma["liste_birlikteligi"]["siralar"] == duz_max["liste_birlikteligi"]["siralar"]
+    assert karma["melez"]["siralar"] == duz_n2["melez"]["siralar"]
+
+
+def test_esli_fark():
+    from python.degerlendirme import esli_fark
+
+    a = [1, None, 10, 2] * 10
+    b = [1, 2, 10, 1] * 10
+    m, alt, ust = esli_fark(a, b, "mrr")
+    assert abs(m - (0.5 + 0.5) / 4) < 1e-9 and alt <= m <= ust
+    assert esli_fark(a, a, "@10") == (0.0, 0.0, 0.0)
+
 # Betik olarak çalıştırma (`python tests/x.py`). Koşulsuz olsaydı pytest
 # dosyayı TOPLARKEN tüm testleri fixture'sız bir kez daha koşardı —
 # 2026-09-21'de gerçek .env'ye şifre anahtarı yazdırdı.

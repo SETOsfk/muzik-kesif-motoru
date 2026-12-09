@@ -256,3 +256,42 @@ if __name__ == "__main__":
         print(f"{len(_kalan)} test kaldı")
         raise SystemExit(1)
     print("tüm testler geçti")
+
+
+def test_scrypt_yoksa_cryptography_ile_ayni_ozet(monkeypatch):
+    """LibreSSL'li Python'da (macOS CLT 3.9) `hashlib.scrypt` yok. O zaman da
+    giriş çalışmalı ve ESKİ özetler doğrulanmalı — aynı RFC 7914, aynı sonuç."""
+    import hashlib
+
+    from python import hesap
+
+    saklanan = hesap.parola_ozetle("gizli-parola")          # hashlib.scrypt ile
+    monkeypatch.delattr(hashlib, "scrypt")
+    assert not hasattr(hesap.hashlib, "scrypt")
+    assert hesap.parola_tutuyor_mu("gizli-parola", saklanan), "eski özet doğrulanmalı"
+    assert not hesap.parola_tutuyor_mu("yanlis", saklanan)
+    yeni = hesap.parola_ozetle("baska-parola")               # cryptography ile
+    monkeypatch.undo()
+    assert hesap.parola_tutuyor_mu("baska-parola", yeni), "yedek yolla yazılan özet de geçerli"
+
+
+def test_beklenmeyen_hata_yol_gosteren_sayfa():
+    """500'de çıplak metin değil, günlüğe yönlendiren iki dilli sayfa."""
+    from starlette.testclient import TestClient
+
+    from web import sunucu
+
+    async def patla(istek):
+        raise RuntimeError("deneme")
+
+    from starlette.routing import Route
+    acik = sunucu.ACIK_YOLLAR
+    sunucu.uygulama.router.routes.append(Route("/__deneme_hata", patla))
+    try:
+        sunucu.ACIK_YOLLAR = (*acik, "/__deneme_hata")
+        y = TestClient(sunucu.uygulama, raise_server_exceptions=False).get("/__deneme_hata")
+        assert y.status_code == 500
+        assert "servis.sh gunluk" in y.text and "Something went wrong" in y.text
+    finally:
+        sunucu.uygulama.router.routes.pop()
+        sunucu.ACIK_YOLLAR = acik

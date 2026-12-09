@@ -37,6 +37,17 @@ Sahip olduklarının bulunabilir olması gerek şart, yeter şart değil. Ölçt
 3. Tavan: 147 kütüphane sanatçısının 132'si çalma listelerinde geçiyor,
    101'inin CLAP gömüsü var. Erişilemeyen sanatçı sıralama hatası değil
    kapsama boşluğudur; ayrı raporlanıyor.
+4. SIZINTI (2026-11-28): çalma listeleri kütüphane sanatçılarının ADIYLA
+   aranarak toplandı. Gizlenen sanatçının kendi aramasıyla bulunmuş liste
+   derlemde kalırsa, onu tam da «sahip olduğun için» bilen bir veriyle
+   aranıyor demektir — gerçekte hiç duymadığın sanatçı için öyle liste
+   olmaz. SIKI protokol (varsayılan) bu listeleri gizleme başına çıkarır,
+   hem liste hem ses havuzundan. Tutucu: listeyi ilk bulan ARAMA kayıtlı;
+   başka bir sanatçının araması da bulabilecekken atılan liste olabilir,
+   yani sayılar alt sınır. `--gevsek` eski protokol (kıyas için).
+5. VARSAYILANLAR ÜRETİMDEN (2026-11-28): ölçüt, büzülme, liste ağırlığı,
+   bağ toplama ve melez ağırlığı artık üretimin sabitleri. Eskiden komut
+   satırı ham PMI'yı ve 1:1 melezi ölçüyordu — üretim npmi ve 1:2 kullanırken.
 """
 
 from __future__ import annotations
@@ -45,14 +56,17 @@ import argparse
 import sqlite3
 import sys
 from collections import Counter, defaultdict
-from math import log
 from pathlib import Path
 
 import numpy as np
 
 from python.db import VARSAYILAN_DB, baglan
 # RRF üretimde yaşıyor (K19: değerlendirme üretimi ÇAĞIRIR, kopyalamaz).
-from python.discover.adaylar import RRF_K, melez_sirala  # noqa: F401
+from python.discover.adaylar import MELEZ_AGIRLIK, MELEZ_LISTE_TOPLAMA, RRF_K, melez_sirala  # noqa: F401
+from python.discover.calma_listesi import (
+    KANIT_BUZULMESI, LISTE_AGIRLIGI, LISTE_TOPLAMA, TOPLAMALAR,
+    birliktelik, birliktelik_sirala, sanatci_kumeleri,
+)
 from python.etiket_clap import GOMU_KLASOR, PARCA_GOMU
 from python.onbellek import AgYok
 from python.metin import normalize_esleme
@@ -190,96 +204,20 @@ def eksen_haritasi(
 
 def pmi_tablosu(
     conn: sqlite3.Connection, tohumlar: set[str], *, olcut: str = "pmi",
-    buzulme: float = 0.0, agirlik: str = "esit",
-    haric_listeler: set[int] | frozenset[int] = frozenset(),
+    buzulme: float = 0.0, agirlik: str = "esit", baglam_disi: str | None = None,
 ) -> dict[str, dict[str, float]]:
-    """{tohum: {aday: pmi}} — kütüphane kısıtı OLMADAN.
+    """{tohum: {aday: pmi}} — kütüphane kısıtı OLMADAN (kümeleme araması için).
 
-    Saklanmış `liste_birlikteligi` kullanılamaz (bkz. modül başlığı): orada
-    kütüphane sanatçıları aday olamıyor, oysa değerlendirmenin tamamı gizlenen
-    kütüphane sanatçısının aday olarak geri gelmesine bakıyor.
-
-    PMI(a,b) kütüphaneden bağımsız bir birliktelik istatistiği; hangi a'nın
-    tohum, hangi b'nin aday sayılacağını kütüphane belirler, sayının kendisini
-    değil. Bu yüzden bir kez hesaplanıp her gizlemede yeniden kullanılıyor.
+    Saklanmış `liste_birlikteligi` kullanılamaz: orada kütüphane sanatçıları
+    aday olamıyor. Hesap üretimin `birliktelik` işlevinde (K19), `sahip`
+    boş verilerek — herkes aday olabilir.
     """
-    listeler: dict[int, set[str]] = defaultdict(set)
-    for liste_id, anahtar in conn.execute(
-        "SELECT liste_id, sanatci_anahtar FROM liste_parca "
-        "WHERE sanatci_anahtar != ''"
-    ):
-        if liste_id not in haric_listeler:
-            listeler[liste_id].add(anahtar)
-
-    if len(listeler) < 5:
-        return {}
-
-    # Liste ağırlığı ÜRETİMİN işleviyle (K19: değerlendirme üretimi çağırır,
-    # kopyalamaz). Eşik ve büzülme ham liste sayısıyla — üretimle aynı.
-    from python.discover.calma_listesi import liste_agirligi
-    w = {lid: liste_agirligi(len(u), agirlik) for lid, u in listeler.items()}
-    toplam = sum(w.values())
-
-    gorulme: Counter = Counter()
-    for lid, uyeler in listeler.items():
-        for x in uyeler:
-            gorulme[x] += w[lid]
-
-    birlikte: Counter = Counter()
-    ham: Counter = Counter()
-    for lid, uyeler in listeler.items():
-        icerdeki = uyeler & tohumlar
-        if not icerdeki:
-            continue
-        for a in icerdeki:
-            for b in uyeler:
-                if a != b:
-                    birlikte[(a, b)] += w[lid]
-                    ham[(a, b)] += 1
-
     tablo: dict[str, dict[str, float]] = defaultdict(dict)
-    for (a, b), agirlikli in birlikte.items():
-        adet = ham[(a, b)]
-        if adet < ASGARI_BIRLIKTE:
-            continue
-        p_ab = agirlikli / toplam
-        p_a, p_b = gorulme[a] / toplam, gorulme[b] / toplam
-        if p_a <= 0 or p_b <= 0:
-            continue
-        deger = log(p_ab / (p_a * p_b))
-        if olcut == "npmi":
-            # PMI'nın bilinen nadir-öğe yanlılığı: iki listede geçip ikisinde
-            # de tohumla yan yana olan bir sanatçı, yüz listede geçen ve elli
-            # kez yan yana gelenden yüksek skor alır. -log(p_ab)'ye bölmek
-            # skoru [-1, 1]'e sıkıştırır ve bu yanlılığı söndürür.
-            payda = -log(p_ab)
-            deger = deger / payda if payda > 0 else 0.0
-        if buzulme > 0:
-            # KANIT GÜCÜ. npmi'nin tavanı +1 ve iki liste onu doldurmaya
-            # yetiyor: «2 listede birlikte» ile «16 listede birlikte» aynı
-            # skoru alabiliyor. n/(n+k) çarpanı az kanıtı sıfıra doğru
-            # büzüyor, çok kanıtta 1'e yaklaşıp etkisiz kalıyor.
-            deger *= adet / (adet + buzulme)
+    for a, b, _, deger in birliktelik(
+            conn, asgari_liste=ASGARI_BIRLIKTE, olcut=olcut, buzulme=buzulme,
+            agirlik=agirlik, baglam_disi=baglam_disi, sahip=set(), tohumlar=set(tohumlar)):
         tablo[a][b] = deger
     return tablo
-
-
-def pmi_sirala(
-    tablo: dict[str, dict[str, float]], tohumlar: set[str], sahip: set[str],
-) -> list[str]:
-    """Tohumlara PMI ile bağlı, `sahip` dışındaki adaylar — skora göre sıralı.
-
-    Skor `MAX(pmi)`, `adaylar.liste_birlikteligi` ile aynı: bir sanatçıyla
-    güçlü bağ, beş sanatçıyla zayıf bağdan iyidir.
-    """
-    skor: dict[str, float] = {}
-    for a in tohumlar:
-        for b, deger in tablo.get(a, {}).items():
-            if b in sahip:
-                continue
-            if deger > skor.get(b, float("-inf")):
-                skor[b] = deger
-    return [b for b, _ in sorted(skor.items(), key=lambda x: -x[1])]
 
 
 # --------------------------------------------------------------------------- #
@@ -592,11 +530,13 @@ def ozet(
 
 def calistir(
     conn: sqlite3.Connection, *, limit: int | None = None, ayrinti: bool = False,
-    kapsam: str = "eksen", olcut: str = "pmi", buzulme: float = 0.0,
-    liste_agirlik: str = "esit",
+    kapsam: str = "eksen", olcut: str = "npmi", buzulme: float = KANIT_BUZULMESI,
+    liste_agirlik: str = LISTE_AGIRLIGI,
     calisma: str | None = None,
-    melez_agirlik: tuple[float, float] = (1.0, 1.0), ag: bool = False,
-    ag_genis: bool = False, sizinti: bool = True, motor: bool = False,
+    melez_agirlik: tuple[float, float] = MELEZ_AGIRLIK, ag: bool = False,
+    ag_genis: bool = False, baglam_disi: str | None = None,
+    liste_toplama: str = LISTE_TOPLAMA, gevsek: bool = False,
+    melez_toplama: str = MELEZ_LISTE_TOPLAMA, motor: bool = False,
     dis_komsular: dict[str, dict[str, list[dict]]] | None = None,
 ) -> dict[str, dict]:
     """Her kütüphane sanatçısını sırayla gizle, her erişimin sırasını topla.
@@ -669,17 +609,20 @@ def calistir(
             "GROUP BY 1")
     }
 
-    print("PMI tablosu hesaplanıyor…", file=sys.stderr)
-    tablo = pmi_tablosu(conn, sahip_tam, olcut=olcut, buzulme=buzulme,
-                        agirlik=liste_agirlik)
+    # LİSTE YOLU üretimin işlevleriyle, GİZLEME BAŞINA: sıkı protokolde
+    # gizlenenin aramasıyla bulunmuş listeler derlemden çıkar (modül başlığı, 4).
+    listeler = sanatci_kumeleri(conn, baglam_disi)
+    print(f"liste derlemi: {len(listeler)} liste · toplama {liste_toplama} · "
+          f"protokol {'gevşek' if gevsek else 'sıkı'}", file=sys.stderr)
 
     print("CLAP gömüleri okunuyor…", file=sys.stderr)
     kutup_gomu, havuz_gomu = gomu_haritalari(conn)
     ses = SesErisimi(kutup_gomu, havuz_gomu, getattr(gomu_haritalari, "parcalar", None))
 
-    # Sızıntı düzeltmesi (bkz. `sizinti_listeleri`). `sizinti=False` eski
-    # protokol: eski sayıları yeniden üretmek ve farkı göstermek için.
-    haric_harita = sizinti_listeleri(conn) if sizinti else {}
+    # Sızıntı düzeltmesi (bkz. `sizinti_listeleri`): gizlenenin YALNIZ kendi
+    # adıyla bulunmuş listeler o katmanda hem liste derleminden hem ses
+    # havuzundan çıkar. `gevsek=True` eski protokol (eski sayılarla kıyas için).
+    haric_harita = {} if gevsek else sizinti_listeleri(conn)
     parca_liste: dict[int, set[int]] = defaultdict(set)
     sanatci_liste: dict[str, set[int]] = defaultdict(set)
     if haric_harita:
@@ -694,20 +637,19 @@ def calistir(
     from python.etiket_clap import PARCA_ASGARI_LISTE
     print(f"  kütüphane {ses.L.shape[0]} gömü · havuz {ses.P.shape[0]} gömü "
           f"({len(ses.havuz_anahtar)} sanatçı)", file=sys.stderr)
-
-    # Tavan: gizlenen sanatçı ilgili havuzda var mı?
-    pmi_havuz = {b for a in tablo for b in tablo[a]}
     ses_havuz = set(ses.havuz_anahtar)
 
+    # Havuz boyu: liste yolunda gizleme başına değişiyor; ölçüm boyunca
+    # sıralanan tekil adayların birleşimi raporlanıyor (ağ yollarıyla aynı).
     sonuc: dict[str, dict] = {
         "liste_birlikteligi": {"siralar": [], "erisilebilir": 0, "ayrinti": [],
-                               "havuz": len(pmi_havuz)},
+                               "havuz": 0, "gorulen": set()},
         "ses_benzerligi": {"siralar": [], "erisilebilir": 0, "ayrinti": [],
                            "havuz": len(ses_havuz)},
         # Melezin havuzu ikisinin BİRLEŞİMİ; tavanı da öyle. Kesişim alınsaydı
         # yalnız bir sinyalde görünen aday kaybedilirdi.
         "melez": {"siralar": [], "erisilebilir": 0, "ayrinti": [],
-                  "havuz": len(pmi_havuz | ses_havuz)},
+                  "havuz": 0, "gorulen": set(ses_havuz)},
     }
     # Dış komşuluk yolları (Deezer benzerleri, ListenBrainz, MusicBrainz
     # kadrosu; `komsuluk.py`): tohumların komşu listeleri, gizlenen tohum değil.
@@ -739,10 +681,22 @@ def calistir(
             return float(np.median(ilk)) if ilk else float("nan")
 
         haric = haric_harita.get(gizli, set())
+        derlem = ({lid: u for lid, u in listeler.items() if lid not in haric}
+                  if haric else listeler)
+        # Bağlar TÜM kalan kütüphaneden (tavan için); sıralama yalnız sorgu
+        # tohumlarından — üretimin `aday_parcalar`ı gibi.
+        baglar = birliktelik(conn, olcut=olcut, buzulme=buzulme, agirlik=liste_agirlik,
+                             sahip=kalan_sahip, tohumlar=kalan_sahip, listeler=derlem)
+        pmi_erisim = {b for _, b, _, _ in baglar}
+        def _sira(toplama: str) -> list[str]:
+            return [b for b, _ in birliktelik_sirala(baglar, tohumlar=tohumlar, toplama=toplama)]
+        pmi_liste = _sira(liste_toplama)
+        # Melezin liste girdisi kendi toplamasıyla — üretimdeki gibi (adaylar.melez).
+        melez_girdi = pmi_liste if melez_toplama == liste_toplama else _sira(melez_toplama)
+        sonuc["liste_birlikteligi"]["gorulen"] |= pmi_erisim
+        sonuc["melez"]["gorulen"] |= pmi_erisim
+
         if haric:
-            tablo_k = pmi_tablosu(conn, sahip_tam, olcut=olcut, buzulme=buzulme,
-                                  agirlik=liste_agirlik, haric_listeler=haric)
-            pmi_havuz_k = {b for a in tablo_k for b in tablo_k[a]}
             # Havuz uygunluğu da katmanda: sanatçı ancak ≥ PARCA_ASGARI_LISTE
             # listede geçiyorsa gömülüyor; sızan listeler çıkınca altına
             # düşen sanatçının bütün parçaları bu katmanda havuzda yok.
@@ -754,13 +708,11 @@ def calistir(
                               for a, pid in zip(ses.havuz_sahip, ses.havuz_parca)], dtype=bool)
             ses_var = any(a == gizli and not d for a, d in zip(ses.havuz_sahip, dusen))
         else:
-            tablo_k, pmi_havuz_k, dusen = tablo, pmi_havuz, None
-            ses_var = gizli in ses_havuz
+            dusen, ses_var = None, gizli in ses_havuz
 
-        pmi_liste = pmi_sirala(tablo_k, tohumlar, kalan_sahip)
         s_pmi = sira_bul(pmi_liste, gizli)
         sonuc["liste_birlikteligi"]["siralar"].append(s_pmi)
-        sonuc["liste_birlikteligi"]["erisilebilir"] += gizli in pmi_havuz_k
+        sonuc["liste_birlikteligi"]["erisilebilir"] += gizli in pmi_erisim
         sonuc["liste_birlikteligi"]["ayrinti"].append((kut[gizli], s_pmi))
 
         ses_liste = ses.sirala(gizli, kalan_sahip, sorgu, haric_satir=dusen)
@@ -775,12 +727,12 @@ def calistir(
         sonuc["ses_benzerligi"]["ayrinti"].append((kut[gizli], s_ses))
 
         melez_liste = melez_sirala(
-            [pmi_liste, ses_liste], agirliklar=list(melez_agirlik))
+            [melez_girdi, ses_liste], agirliklar=list(melez_agirlik))
         sonuc["melez"].setdefault("belirsizlik", []).append(
             _belirsizlik(melez_liste))
         s_melez = sira_bul(melez_liste, gizli)
         sonuc["melez"]["siralar"].append(s_melez)
-        sonuc["melez"]["erisilebilir"] += (gizli in pmi_havuz_k) or ses_var
+        sonuc["melez"]["erisilebilir"] += (gizli in pmi_erisim) or ses_var
         dis_liste = {}
         for yol, komsu in dis_komsular.items():
             dis_liste[yol] = tohumlardan_sira({t: komsu.get(t, []) for t in tohumlar},
@@ -828,6 +780,8 @@ def calistir(
     if motor and motor_kayit:
         motor_olc(conn, sonuc, motor_kayit, kut, gorunurluk, calisma=calisma)
 
+    # Popülerliğin çapası kütüphanenin KENDİ medyanı (K13: uydurma norm yok).
+    kut_gorunur = float(np.median([gorunurluk.get(a, 0) for a in sahip_tam])) if sahip_tam else float("nan")
     for ad, veri in sonuc.items():
         if ad.startswith("_"):
             continue
@@ -840,6 +794,7 @@ def calistir(
         veri["ozet"]["olculemedi"] = veri.get("olculemedi", 0)
         bel = [x for x in veri.get("belirsizlik", []) if x == x]
         veri["ozet"]["gorunurluk"] = float(np.median(bel)) if bel else float("nan")
+        veri["ozet"]["kut_gorunur"] = kut_gorunur
     return sonuc
 
 
@@ -1165,6 +1120,7 @@ def cift_sinamasi(conn: sqlite3.Connection, ciftler: list[dict], *,
                       1.0).astype("float32")
     sahip = set(kutuphane(conn)) if kutuphane_haric else set()
     sizinti = sizinti_listeleri(conn)
+    listeler = sanatci_kumeleri(conn)
     dis_komsular = dis_komsular or {}
     taban = ["liste_birlikteligi", "rp3", "ease", *dis_komsular]
     yollar = taban + (["rrf_tum"] if len(taban) > 1 else []) \
@@ -1182,9 +1138,11 @@ def cift_sinamasi(conn: sqlite3.Connection, ciftler: list[dict], *,
         s = {}
         if tohum:
             s_rp3, _, ortak = M.rp3(G, tohum, alfa=ayar["alfa"], beta=ayar["beta"], satir=satir)
-            tablo = pmi_tablosu(conn, set(tohum), olcut="npmi", buzulme=1.0,
-                                haric_listeler=haric_listeler)
-            s["liste_birlikteligi"] = pmi_sirala(tablo, set(tohum), haric)
+            # Liste yolu ÜRETİMİN işlevleriyle (K19); sızan listeler derlemden çıkar.
+            derlem = {lid: u for lid, u in listeler.items() if lid not in haric_listeler}
+            baglar = birliktelik(conn, olcut="npmi", buzulme=KANIT_BUZULMESI,
+                                 sahip=haric, tohumlar=set(tohum), listeler=derlem)
+            s["liste_birlikteligi"] = [b for b, _ in birliktelik_sirala(baglar, tohumlar=set(tohum))]
             s["rp3"] = M.sirala(s_rp3, G, haric, derinlik=len(G.anahtar))
             s["ease"] = M.sirala(M.ease(G, tohum, lam=ayar["lam_ease"], w=w_ease, satir=satir),
                                  G, haric, derinlik=len(G.anahtar))
@@ -1477,7 +1435,58 @@ def karar_raporu(s: dict) -> str:
     return "\n".join(satirlar)
 
 
+def esli_fark(a: list[int | None], b: list[int | None], olcu: str = "mrr", *,
+              tekrar: int = 4000, tohum: int = 20261128) -> tuple[float, float, float]:
+    """b − a; birim gizlenen sanatçı, EŞLİ bootstrap. (ortalama, %5, %95).
+
+    İki ayar aynı gizlemeler üzerinde koşuyor; eşleştirmek sanatçıdan
+    sanatçıya değişen zorluğu farktan düşürüyor — bağımsız iki örneklem
+    gibi kıyaslamak aralığı boşuna genişletirdi.
+    """
+    def deger(s):
+        if olcu == "mrr":
+            return np.array([1.0 / x if x else 0.0 for x in s])
+        k = int(olcu.lstrip("@"))
+        return np.array([1.0 if x and x <= k else 0.0 for x in s])
+    d = deger(b) - deger(a)
+    if not len(d):
+        return float("nan"), float("nan"), float("nan")
+    rng = np.random.default_rng(tohum)
+    ort = d[rng.integers(0, len(d), (tekrar, len(d)))].mean(axis=1)
+    return float(d.mean()), float(np.quantile(ort, .05)), float(np.quantile(ort, .95))
+
+
+def kiyas_raporu(sonuclar: dict[str, dict[str, dict]], temel: str) -> str:
+    """Her ayarın temele göre farkı: MRR, @10, @50 — %90 eşli bootstrap aralığı."""
+    satirlar = ["", f"Eşli kıyas — temel: {temel} (birim: gizlenen sanatçı, %90 aralık)", "-" * 84]
+    for ad, sonuc in sonuclar.items():
+        if ad == temel:
+            continue
+        for yol in ("liste_birlikteligi", "melez"):
+            if yol not in sonuc or yol not in sonuclar[temel]:
+                continue
+            a, b = sonuclar[temel][yol]["siralar"], sonuc[yol]["siralar"]
+            parca = []
+            for olcu in ("mrr", "@10", "@50"):
+                m, alt, ust = esli_fark(a, b, olcu)
+                anlamli = "*" if alt > 0 or ust < 0 else " "
+                parca.append(f"{olcu} {m:+.3f} [{alt:+.3f} {ust:+.3f}]{anlamli}")
+            # Popülerlik bedeli de eşli: gizleme başına ilk 10'un medyan görünürlüğü.
+            ga = np.array(sonuclar[temel][yol].get("belirsizlik", []), dtype=float)
+            gb = np.array(sonuc[yol].get("belirsizlik", []), dtype=float)
+            if len(ga) == len(gb) and len(ga):
+                d = (gb - ga)[np.isfinite(gb - ga)]
+                if len(d):
+                    o = d[np.random.default_rng(20261129).integers(0, len(d), (4000, len(d)))].mean(axis=1)
+                    parca.append(f"görünür {d.mean():+.1f} [{np.quantile(o, .05):+.1f} {np.quantile(o, .95):+.1f}]")
+            satirlar.append(f"{ad + ' − ' + temel:<18}{yol:<20}" + "  ".join(parca))
+    satirlar += ["* aralık sıfırı içermiyor", ""]
+    return "\n".join(satirlar)
+
+
 def rapor(sonuc: dict[str, dict]) -> str:
+    kg = next((v["ozet"].get("kut_gorunur") for v in sonuc.values() if "ozet" in v), None)
+    kut_gorunur = f"{kg:.0f}" if kg == kg and kg is not None else "—"
     satirlar = [
         "",
         "Leave-one-artist-out — sanatçının TÜM albümleri gizlenip motora soruldu",
@@ -1513,7 +1522,7 @@ def rapor(sonuc: dict[str, dict]) -> str:
         "MRR      = ortalama karşılıklı sıra; 1.0 hepsi birinci demek",
         "* satırı: önbellekte veri olmadığı için ölçülemeyen gizleme sayısı",
         "görünür  = ilk 10 adayın medyan çalma listesi sayısı = POPÜLERLİK.",
-        "           Kütüphanenin medyanı 6. Büyükse öneriler seninkinden",
+        f"           Kütüphanenin kendi medyanı {kut_gorunur}. Büyükse öneriler seninkinden",
         "           popüler demek — «hiç duymadığım sanatçı» hedefine ters.",
         "yüzdelik = medyan sıra / havuz. FARKLI HAVUZ BOYLARI ARASINDA YALNIZ",
         "           BU KIYASLANIR; rastgele erişim 0,500 verir.",
@@ -1522,7 +1531,8 @@ def rapor(sonuc: dict[str, dict]) -> str:
     return "\n".join(satirlar)
 
 
-def main(argv: list[str] | None = None) -> int:
+def ayristirici_kur() -> argparse.ArgumentParser:
+    """Komut satırı — varsayılanlar üretimin sabitleri (modül başlığı, 5)."""
     ayristirici = argparse.ArgumentParser(description=__doc__)
     ayristirici.add_argument("--db", type=Path, default=VARSAYILAN_DB)
     ayristirici.add_argument("--limit", type=int, help="ilk N sanatçı (deneme)")
@@ -1535,16 +1545,16 @@ def main(argv: list[str] | None = None) -> int:
                              help="ağ stratejilerini GENİŞ ayarla ölç")
     ayristirici.add_argument("--ag", action="store_true",
                              help="ağ isteyen 3 stratejiyi de ölç (önbellekten)")
-    ayristirici.add_argument("--melez-agirlik", default="1,1",
-                             help="liste,ses ağırlığı (örn. 2,1)")
+    ayristirici.add_argument("--melez-agirlik", default=",".join(map(str, MELEZ_AGIRLIK)),
+                             help="liste,ses ağırlığı (varsayılan üretiminki)")
     ayristirici.add_argument("--calisma",
                              help="hangi kümeleme çalışmasına göre ölçülsün")
-    ayristirici.add_argument("--buzulme", type=float, default=0.0,
+    ayristirici.add_argument("--buzulme", type=float, default=KANIT_BUZULMESI,
                              help="kanıt gücü çarpanı n/(n+k); k=0 kapalı")
     ayristirici.add_argument("--liste-agirlik", choices=("esit", "log", "ters"),
-                             default="esit",
+                             default=LISTE_AGIRLIGI,
                              help="liste başına ağırlık (büyük karışık listeleri kısar)")
-    ayristirici.add_argument("--olcut", choices=("pmi", "npmi"), default="pmi",
+    ayristirici.add_argument("--olcut", choices=("pmi", "npmi"), default="npmi",
                              help="birliktelik ölçütü")
     from python.etiket_clap import SES_KURALI
     ayristirici.add_argument("--ses-kural", choices=("cok_sesli", "en_yakin_eksen", "eksen"),
@@ -1552,17 +1562,39 @@ def main(argv: list[str] | None = None) -> int:
                              help="ses erişiminde eksen kuralı (kıyas için)")
     ayristirici.add_argument("--motor", action="store_true",
                              help="RP3β, EASE ve öğrenilmiş füzyonu da ölç (iç içe CV)")
-    ayristirici.add_argument("--eski-protokol", action="store_true",
-                             help="sızıntı düzeltmesi KAPALI (eski sayıları üretmek için)")
     ayristirici.add_argument("--ciftler", type=Path,
                              help="insan çiftleri CSV'si (docs/arastirma/insan-ciftleri.csv); "
                                   "yalnız bu sınamayı koşar")
     ayristirici.add_argument("--ses-olcek", choices=("merkez", "mp"), default=None,
                              help="ses benzerliği ölçeği: merkezleme (varsayılan) ya da "
                                   "Mutual Proximity (kıyas için)")
+    ayristirici.add_argument("--baglam-disi", choices=("dil", "ruh", "hepsi"),
+                             help="başlığı dil/ruh hâli söyleyen listeleri sayma (kıyas için)")
+    ayristirici.add_argument("--liste-toplama", default=None,
+                             help="bağların toplanışı (" + ", ".join(TOPLAMALAR) + "); verilirse "
+                                  "İKİ yolda da o kullanılır, virgülle birden çoğu ilkine göre eşli "
+                                  "kıyaslanır. Verilmezse üretim ayarı: liste "
+                                  + LISTE_TOPLAMA + ", melez " + MELEZ_LISTE_TOPLAMA)
+    ayristirici.add_argument("--melez-toplama", default=None, choices=TOPLAMALAR,
+                             help="melezin liste girdisini ayrıca sabitle")
+    ayristirici.add_argument("--gevsek", "--eski-protokol", dest="gevsek", action="store_true",
+                             help="sızıntı düzeltmesi KAPALI: gizlenenin aramasıyla bulunmuş "
+                                  "listeler derlemde kalır (eski sayılarla kıyas için)")
     ayristirici.add_argument("--en-kotu", type=int, default=0,
                              help="hiç bulunamayan ilk N sanatçıyı listele")
-    args = ayristirici.parse_args(argv)
+    return ayristirici
+
+
+def ayarlar_coz(args) -> list[tuple[str, str]]:
+    """[(liste yolu toplaması, melez girdisi toplaması), ...] — bayraksız: üretim."""
+    if not args.liste_toplama:
+        return [(LISTE_TOPLAMA, args.melez_toplama or MELEZ_LISTE_TOPLAMA)]
+    return [(x.strip(), args.melez_toplama or x.strip())
+            for x in args.liste_toplama.split(",") if x.strip()]
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = ayristirici_kur().parse_args(argv)
 
     SesErisimi.kural = args.ses_kural
     if args.ses_olcek:
@@ -1585,18 +1617,33 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             conn.close()
         return 0
+    ayarlar = ayarlar_coz(args)
+    bilinmeyen = [x for x, _ in ayarlar if x not in TOPLAMALAR]
+    if not ayarlar or bilinmeyen:
+        conn.close()
+        print(f"HATA: --liste-toplama yalnız {', '.join(TOPLAMALAR)} olabilir.")
+        return 2
     try:
-        sonuc = calistir(conn, limit=args.limit, ayrinti=args.ayrinti,
-                         kapsam=args.kapsam, olcut=args.olcut,
-                         melez_agirlik=tuple(
-                             float(x) for x in args.melez_agirlik.split(",")),
-                         buzulme=args.buzulme, calisma=args.calisma,
-                         liste_agirlik=args.liste_agirlik,
-                         ag=args.ag or args.ag_genis, ag_genis=args.ag_genis,
-                         sizinti=not args.eski_protokol, motor=args.motor)
-        print(rapor(sonuc))
-        if args.motor:
-            print(motor_raporu(sonuc))
+        sonuclar: dict[str, dict] = {}
+        for toplama, melez_toplama in ayarlar:
+            ad = toplama if melez_toplama == toplama else f"{toplama}/{melez_toplama}"
+            sonuc = calistir(conn, limit=args.limit, ayrinti=args.ayrinti,
+                             kapsam=args.kapsam, olcut=args.olcut,
+                             melez_agirlik=tuple(
+                                 float(x) for x in args.melez_agirlik.split(",")),
+                             buzulme=args.buzulme, calisma=args.calisma,
+                             liste_agirlik=args.liste_agirlik, baglam_disi=args.baglam_disi,
+                             ag=args.ag or args.ag_genis, ag_genis=args.ag_genis,
+                             liste_toplama=toplama, melez_toplama=melez_toplama,
+                             gevsek=args.gevsek, motor=args.motor)
+            print(f"\n## toplama: liste {toplama} · melez {melez_toplama} · protokol: "
+                  f"{'gevşek (sızıntılı)' if args.gevsek else 'sıkı'}")
+            print(rapor(sonuc))
+            if args.motor:
+                print(motor_raporu(sonuc))
+            sonuclar[ad] = sonuc
+        if len(sonuclar) > 1:
+            print(kiyas_raporu(sonuclar, next(iter(sonuclar))))
         if args.en_kotu:
             for ad, veri in sonuc.items():
                 if ad.startswith("_"):

@@ -13,19 +13,20 @@ grafikler.js'te doğrudan stil.css tokenlarından okunur.
 
 from __future__ import annotations
 
-#: stil.css'teki İKİ AY tokenlarıyla AYNI (SVG sayfanın değişkenlerini `fill`
-#: özniteliğinde okuyamıyor; bkz. modül başlığı). Biri değişirse öteki de.
+#: stil.css tokenlarıyla AYNI (2026-11-29'dan beri plak köşesinin sıcak kâğıdı
+#: ve mürekkebi). SVG sayfanın değişkenlerini `fill` özniteliğinde okuyamıyor;
+#: bkz. modül başlığı. Biri değişirse öteki de.
 PALET = {
     "vurgu": "#bb4628",      # --vurgu (eylem)
     "ikincil": "#2e3a66",    # --ikincil (ölçüm)
     "mor": "#6a5a86",
     "yesil": "#3b6b50",
     "kirmizi": "#973131",
-    "kenar": "#dcd4c6",
-    "izgara": "#eae4d8",
-    "metin": "#20232c",
-    "soluk": "#4d515c",
-    "cok_soluk": "#6c6f7a",
+    "kenar": "#dccbb0",
+    "izgara": "#e9dcc6",
+    "metin": "#2b2420",
+    "soluk": "#574a41",
+    "cok_soluk": "#73645a",
 }
 
 #: Tarz renkleri — İKİ AY kapak tonlarının grafik için ayarlanmış akrabaları

@@ -63,7 +63,8 @@ from urllib.parse import quote, quote_plus
 
 from python.ceviri import etiket_adi
 from python.dil import t
-from python.gerekce import gerekce as gerekce_yaz, strateji_adi, uzlasma_cumlesi
+from python.gerekce import (gerekce as gerekce_yaz, kanit as kanit_satirlari,
+                            strateji_adi, uzlasma_cumlesi)
 from python.metin import normalize_esleme
 
 #: Ana kaynaklar. Aralarındaki pay Thompson örneklemesiyle gerçek kararlardan
@@ -458,6 +459,8 @@ def _kart(conn, calisma_id: str, s: _Satir, etki, baglam, olcum,
                         saklanan=s.gerekce, adlar=adlar),
             uzlasma_cumlesi(ek_aile)))),
         "uzlasma": sorted(ek_aile),
+        # Arka yüz («iç kapak»): cümlenin dayandığı sayılar, künye satırları.
+        "kanit": kanit_satirlari(s.strateji, s.dayanak, adlar=adlar),
         "geri_bildirim": etki_gerekce if abs(etki_pay) > 0 else "",
         "geri_bildirim_yon": "arti" if etki_pay > 0 else ("eksi" if etki_pay < 0 else ""),
         "baglam": [etiket_adi(e) for e in baglam.get(anahtar, [])[:3]],

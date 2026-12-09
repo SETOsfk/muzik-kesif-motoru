@@ -127,6 +127,43 @@ def test_aday_parcalar_onizlemesiz_getirmez():
         assert p["onizleme"], "önizlemesiz parça aday olmamalı"
 
 
+
+def test_toplama_birden_cok_bagi_odullendirir():
+    """MAX'ta tek güçlü bağ kazanır; norm2 ve toplamda birden çok orta bağ."""
+    satirlar = [("s1", "x", 3, .5), ("s2", "x", 3, .5), ("s3", "x", 3, .5), ("s1", "y", 3, .7)]
+    assert C.birliktelik_sirala(satirlar, toplama="max")[0][0] == "y"
+    assert C.birliktelik_sirala(satirlar, toplama="norm2")[0][0] == "x"
+    assert C.birliktelik_sirala(satirlar, toplama="toplam")[0][0] == "x"
+    assert C.birliktelik_sirala(satirlar, tohumlar={"s1"}, toplama="norm2")[0][0] == "y"
+    assert abs(C.baglari_topla([.6, -.4], "norm2") - .6) < 1e-12, "negatif bağ sayılmaz"
+
+
+def test_aday_parcalar_ayri_listeleri_sayar():
+    """İki eksen sanatçısını birden içeren liste İKİ kez sayılmamalı (K7)."""
+    conn = _db({i: ["Sahip", "Ikinci", "Yeni", f"D{i}"] for i in range(1, 4)}
+               | {i: [f"Baska{i}", f"E{i}"] for i in range(10, 14)})
+    with conn:
+        conn.execute("INSERT INTO albums (album_id, artist, title) VALUES ('a2','Ikinci','T')")
+        conn.execute("UPDATE liste_parca SET parca_id = liste_id * 100 + sira")
+    C.birliktelik_yaz(conn, C.birliktelik(conn))
+    p = C.aday_parcalar(conn, ["Sahip", "Ikinci"])[0]
+    assert p["sanatci"] == "Yeni"
+    assert p["birlikte"] == 3, f"3 ayrı liste var, {p['birlikte']} sayıldı"
+    assert p["bag_sayisi"] == 2 and set(p["kaynaklar"]) == {"sahip", "ikinci"}
+    assert p["skor"] == p["pmi"], "tek başına liste yolu MAX: skor en güçlü bağ"
+    n2 = C.aday_parcalar(conn, ["Sahip", "Ikinci"], toplama="norm2")[0]
+    assert n2["skor"] > n2["pmi"], "melezin girdisinde iki bağ norm2 ile birikmeli"
+
+
+def test_birliktelik_hazir_listelerle():
+    """Ölçüm üretimin işlevini hazır (süzülmüş) derlemle çağırabilmeli (K19)."""
+    conn = _db({i: ["Sahip", "Yeni"] for i in range(1, 8)})
+    tum = {lid: {"sahip", "yeni"} for lid in range(1, 8)}
+    assert C.birliktelik(conn, listeler=tum)
+    assert C.birliktelik(conn, listeler={1: {"sahip", "yeni"}}) == [], "5 listenin altı"
+    ham = C.birliktelik(conn, sahip=set(), tohumlar={"sahip"})
+    assert all(a != b for a, b, _, _ in ham), "kendisiyle bağ yazılmaz"
+
 # Betik olarak çalıştırma (`python tests/x.py`). Koşulsuz olsaydı pytest
 # dosyayı TOPLARKEN tüm testleri fixture'sız bir kez daha koşardı —
 # 2026-09-21'de gerçek .env'ye şifre anahtarı yazdırdı.
@@ -140,3 +177,17 @@ if __name__ == "__main__":
         print(f"{len(_kalan)} test kaldı")
         raise SystemExit(1)
     print("tüm testler geçti")
+
+
+def test_baglam_listeleri_yalniz_istenirse_atilir():
+    """Başlığı dil/ruh hâli söyleyen liste sınıflanır; varsayılan davranış değişmez."""
+    assert C.baglam_turu("TÜRKÇE Rock") == "dil" and C.baglam_turu("Gym Workout 2024") == "ruh"
+    assert C.baglam_turu("Progressive Metal Essentials") is None
+    assert C.baglam_turu("Turkuaz") is None and C.baglam_turu("Yazılım") is None   # sözcük sınırı
+    conn = _db({i: ["Sahip", "Yabanci", f"X{i}"] for i in range(1, 7)})
+    with conn:
+        conn.execute("UPDATE calma_listesi SET baslik = 'türkçe' WHERE liste_id <= 4")
+    assert len(C.sanatci_kumeleri(conn)) == 6
+    assert set(C.sanatci_kumeleri(conn, "dil")) == {5, 6} == set(C.sanatci_kumeleri(conn, "hepsi"))
+    assert len(C.sanatci_kumeleri(conn, "ruh")) == 6
+    assert C.birliktelik(conn) and C.birliktelik(conn, baglam_disi="dil") == []   # 5 listenin altı

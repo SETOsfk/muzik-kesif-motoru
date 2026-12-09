@@ -249,6 +249,23 @@ def test_servis_calisani_statigi_once_agdan_alir():
         "statik dosyalar önce önbellekten veriliyor — güncellemeler telefona ulaşmaz"
 
 
+def test_pikap_ilk_dokunus_ve_plaga_dokunmak_calar():
+    """İki hata (2026-11-29, başsız tarayıcıda ölçüldü). (1) İlk basış çalıp
+    hemen durduruyordu: `ilk()` sesi başlatıyor, aynı hareketin işleyicisi
+    `calDurdur()` ile durduruyordu. (2) Plağa dokunmak hiç çalmıyordu:
+    `setPointerCapture`tan sonra pointerup'ın hedefi kart oluyor. JS burada
+    koşturulamıyor; koruma kaynak düzeyinde (sw.js testleri gibi)."""
+    from pathlib import Path as _P
+
+    kaynak = (_P(__file__).resolve().parents[1] / "web" / "statik" / "kesfet.js").read_text()
+    ilk = kaynak.split("const ilk = (e) =>")[1].split("};")[0]
+    assert "kendisi" in ilk and ".dk-gorsel" in ilk and "egitim-tamam" in ilk, \
+        "ilk dokunuş çal/durdur'a gittiyse ikinci kez başlatılmamalı"
+    birak = kaynak.split("const birak = (e) =>")[1].split("};")[0]
+    assert "e.target.closest('.dk-gorsel')" not in birak and "pikapta" in birak, \
+        "pointerup hedefi yakalamadan sonra kart; dokunuşun yeri pointerdown'da saklanmalı"
+
+
 def test_kaba_kuvvet_durduruluyor():
     """Sınırsız giriş denemesi internete açık bir sistemde kabul edilemez.
 

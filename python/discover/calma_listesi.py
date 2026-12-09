@@ -50,7 +50,8 @@ import argparse
 import sqlite3
 import sys
 from collections import Counter, defaultdict
-from math import log, log2
+import re
+from math import log, log2, sqrt
 from pathlib import Path
 
 from python.db import VARSAYILAN_DB, baglan
@@ -85,6 +86,107 @@ ASGARI_PARCA = 8
 #: Yöntemler: "esit" (eski davranış, w=1), "log" (w=1/log2(1+n)), "ters"
 #: (w=1/n). Seçim `python/degerlendirme.py` ile yapılır; bkz. karar günlüğü.
 LISTE_AGIRLIGI = "esit"
+
+
+#: BAĞLAM LİSTELERİ (K16; «Sıradaki işler» 2, Sezen Aksu vakası). Başlığı bir
+#: dil ya da ruh hâli/etkinlik söyleyen listede iki sanatçıyı yan yana koyan
+#: şey müzikal yakınlık olmayabilir. Burada yalnız SINIFLANDIRMA var; bu
+#: listeleri saymamak ayrı bir karar ve VARSAYILAN DEĞİL — önce ölçülür:
+#:     python -m python.degerlendirme --olcut npmi --buzulme 1 --baglam-disi dil
+#: Sözcükler bilinçli olarak dar (yanlış pozitif, sinyal atmak demek); tür
+#: adları («rock», «metal») burada YOK — onlar tam da aranan sinyal.
+BAGLAM_SOZCUKLERI = {
+    "dil": ("türkçe", "turkce", "turkish", "türk", "turk", "deutsch", "german", "français",
+            "francais", "french", "español", "espanol", "spanish", "italiano", "japanese",
+            "korean", "arabic", "yabancı", "yabanci", "yerli"),
+    "ruh": ("workout", "gym", "spor", "antrenman", "koşu", "kosu", "running", "chill", "relax",
+            "sleep", "uyku", "study", "ders", "focus", "odak", "party", "parti", "road trip",
+            "yolculuk", "araba", "mood", "sad", "hüzün", "huzun", "happy", "summer", "yaz",
+            "karışık", "karisik", "nostalji", "70s", "80s", "90s", "00s", "70'ler", "80'ler",
+            "90'lar", "2000'ler"),
+}
+_BAGLAM_DESENI = {
+    tur: re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sozcukler)) + r")(?!\w)")
+    for tur, sozcukler in BAGLAM_SOZCUKLERI.items()
+}
+
+
+def baglam_turu(baslik: str | None) -> str | None:
+    """Liste başlığı bağlam söylüyorsa türü ('dil' / 'ruh'), yoksa None."""
+    metin = (baslik or "").replace("İ", "i").replace("I", "ı").lower()
+    return next((tur for tur, desen in _BAGLAM_DESENI.items() if desen.search(metin)), None)
+
+
+def sanatci_kumeleri(conn: sqlite3.Connection, baglam_disi: str | None = None) -> dict[int, set[str]]:
+    """{liste: sanatçı anahtarları}. `baglam_disi`: 'dil', 'ruh' ya da 'hepsi'
+    verilirse o türden başlıklı listeler ATILIR (yalnız ölçüm için; bkz. üstte)."""
+    atilan: set[int] = set()
+    if baglam_disi:
+        atilan = {lid for lid, baslik in conn.execute("SELECT liste_id, baslik FROM calma_listesi")
+                  if (tur := baglam_turu(baslik)) and baglam_disi in (tur, "hepsi")}
+    listeler: dict[int, set[str]] = defaultdict(set)
+    for liste_id, anahtar in conn.execute(
+        "SELECT liste_id, sanatci_anahtar FROM liste_parca WHERE sanatci_anahtar != ''"
+    ):
+        if liste_id not in atilan:
+            listeler[liste_id].add(anahtar)
+    return listeler
+
+
+#: Bir adayın tohum sanatçılarına olan bağları TEK skora nasıl toplanır.
+#: "max": en güçlü tek bağ. "norm2": pozitif bağların karelerinin toplamının
+#: kökü — güçlü tek bağ ağır basar ama birden çok bağ birikir. "toplam": düz toplam.
+#:
+#: ÖLÇÜLDÜ, iki aşamada (karar günlüğü (28) ve (29); sıkı protokol, eşli bootstrap %90):
+#:
+#:   açık sınama (iki uydurma dinleyici) — norm2 − max, liste yolu:
+#:     MRR +0,082 [+0,047 +0,118] ve +0,059 [+0,016 +0,104]
+#:
+#:   GERÇEK VERİ (seto, 147 sanatçı, 793 liste, 2026-11-29):
+#:                         MRR             @10            ilk 10 görünürlük
+#:     liste   max→norm2   0,074 → 0,113   0,14 → 0,21    10 → 20
+#:     melez   max→norm2   0,013 → 0,023   0,03 → 0,05     4 → 5
+#:     fark (liste)  MRR +0,039 [+0,016 +0,062]  @10 +0,075 [+0,034 +0,116]
+#:     fark (melez)  MRR +0,010 [+0,005 +0,017]  @10 +0,020 [+0,007 +0,041]
+#:                   @50 +0,054 [+0,020 +0,095]
+#:
+#: İsabet iki yolda da arttı; ama TEK BAŞINA liste yolunun ilk 10'u iki kat
+#: daha «görünür» oldu — çok bağlı aday, sahnenin merkezindeki, büyük
+#: olasılıkla zaten bildiğin sanatçı. Ölçüt «hiç duymadığım sanatçı» ve proje
+#: bu bedeli daha önce de reddetti (`KANIT_BUZULMESI`, k=4). Melezde aynı
+#: kazanç neredeyse bedelsiz (4 → 5). KURAL iki yola aynı uygulandı: isabet
+#: kazancı ancak popülerlik bedeli küçükse alınır. Sonuç: tek başına liste
+#: yolu MAX, melezin liste girdisi norm2 (`adaylar.MELEZ_LISTE_TOPLAMA`).
+LISTE_TOPLAMA = "max"
+TOPLAMALAR = ("max", "norm2", "toplam")
+
+
+def baglari_topla(baglar: list[float], toplama: str = LISTE_TOPLAMA) -> float:
+    """Bir adayın tohumlara bağ değerlerinden (npmi) tek skor."""
+    if toplama == "max":
+        return max(baglar)
+    pozitif = [b for b in baglar if b > 0]
+    if toplama == "toplam":
+        return float(sum(pozitif))
+    if toplama == "norm2":
+        return sqrt(sum(b * b for b in pozitif))
+    raise ValueError(f"bilinmeyen toplama: {toplama}")
+
+
+def birliktelik_sirala(
+    satirlar, *, tohumlar: set[str] | None = None, toplama: str = LISTE_TOPLAMA,
+) -> list[tuple[str, float]]:
+    """(tohum, aday, birlikte, bağ) satırlarından aday sıralaması.
+
+    Üretim (`aday_parcalar`) ve ölçüm (`python.degerlendirme`) AYNI işlevi
+    çağırır (K19). Eşitlikte ada göre: aynı veri aynı sırayı verir (K2).
+    """
+    baglar: dict[str, list[float]] = defaultdict(list)
+    for a, b, _, deger in satirlar:
+        if tohumlar is None or a in tohumlar:
+            baglar[b].append(float(deger))
+    skor = {b: baglari_topla(v, toplama) for b, v in baglar.items()}
+    return sorted(skor.items(), key=lambda x: (-x[1], x[0]))
 
 
 def liste_agirligi(sanatci_sayisi: int, yontem: str = LISTE_AGIRLIGI) -> float:
@@ -218,8 +320,16 @@ def hasat(
 def birliktelik(
     conn: sqlite3.Connection, *, asgari_liste: int = 2, olcut: str = "npmi",
     buzulme: float = KANIT_BUZULMESI, agirlik: str | None = None,
+    baglam_disi: str | None = None, sahip: set[str] | None = None,
+    tohumlar: set[str] | None = None, listeler: dict[int, set[str]] | None = None,
 ) -> list[tuple[str, str, int, float]]:
     """Kütüphane sanatçısı × dışarıdaki sanatçı için normalize edilmiş PMI.
+
+    `sahip`, `tohumlar`, `listeler` ölçüm içindir: değerlendirme üretimin BU
+    işlevini çağırır, kopyasını değil (K19). `sahip` aday olamayanlar
+    (varsayılan: kütüphane), `tohumlar` bağı aranan sanatçılar (varsayılan:
+    `sahip`), `listeler` hazır {liste: sanatçılar} — gizleme sınaması,
+    gizlenenin ARAMASIYLA bulunmuş listeleri çıkarıp verir.
 
     Dönen: (kütüphane_anahtarı, aday_anahtarı, birlikte_görülme, skor)
 
@@ -272,16 +382,16 @@ def birliktelik(
 
     `olcut="pmi"` ham PMI'ya döner — kıyas ve tekrarlanabilirlik için duruyor.
     """
-    sahip = {
-        normalize_esleme(r[0]) for r in conn.execute(
-            "SELECT DISTINCT artist FROM albums"
-        ) if r[0]
-    }
-    listeler: dict[int, set[str]] = defaultdict(set)
-    for liste_id, anahtar in conn.execute(
-        "SELECT liste_id, sanatci_anahtar FROM liste_parca WHERE sanatci_anahtar != ''"
-    ):
-        listeler[liste_id].add(anahtar)
+    if sahip is None:
+        sahip = {
+            normalize_esleme(r[0]) for r in conn.execute(
+                "SELECT DISTINCT artist FROM albums"
+            ) if r[0]
+        }
+    if tohumlar is None:
+        tohumlar = sahip
+    if listeler is None:
+        listeler = sanatci_kumeleri(conn, baglam_disi)
 
     if len(listeler) < 5:
         return []
@@ -301,12 +411,15 @@ def birliktelik(
     birlikte: Counter = Counter()
     ham: Counter = Counter()
     for lid, uyeler in listeler.items():
-        icerdeki = uyeler & sahip
+        icerdeki = uyeler & tohumlar
+        if not icerdeki:
+            continue
         disaridaki = uyeler - sahip
         for a in icerdeki:
             for b in disaridaki:
-                birlikte[(a, b)] += w[lid]
-                ham[(a, b)] += 1
+                if a != b:
+                    birlikte[(a, b)] += w[lid]
+                    ham[(a, b)] += 1
 
     sonuc = []
     for (a, b), agirlikli in birlikte.items():
@@ -378,7 +491,7 @@ if __name__ == "__main__":
 
 def aday_parcalar(
     conn: sqlite3.Connection, eksen_sanatcilari: list[str], *,
-    kisi_basi: int = 3, adet: int = 40,
+    kisi_basi: int = 3, adet: int = 40, toplama: str = LISTE_TOPLAMA,
 ) -> list[dict]:
     """Eksenin sanatçılarına PMI ile bağlı, kütüphanede OLMAYAN parçalar.
 
@@ -386,36 +499,45 @@ def aday_parcalar(
     strateji parça öneriyor ve önizlemesi zaten elinde — çalma listesinden
     geldiği için Deezer'ın 30 sn klibi hasat sırasında kaydedilmişti.
 
-    Sıralama ölçütü normalize PMI, ham birliktelik değil. Bu projede
-    popülerlik yanlılığı aynı aileden bir ölçütle çözülüyor (kesişim, lift,
-    eksen-özgüllüğü, PMI, şimdi npmi — sonuncusu `python.degerlendirme` ile
-    ölçüldü: recall@50 0.07 → 0.14).
+    Sıralama: adayın eksen sanatçılarına olan bağları `birliktelik_sirala`
+    ile toplanır (ölçüm `python.degerlendirme` ile aynı işlev, K19).
+
+    `birlikte` = adayın, bağlı olduğu eksen sanatçılarından en az biriyle
+    AYNI listede geçtiği AYRI liste sayısı. Eskiden çift sayılarının
+    toplamıydı ve iki eksen sanatçısını birden içeren liste iki kez
+    sayılıyordu: kartta «5 ayrı listede» yazıp 3 listeye dayanabiliyordu —
+    «≤3 liste = zayıf kanıt» uyarısını da gizliyordu (K7).
     """
-    if not eksen_sanatcilari:
+    anahtarlar = sorted({normalize_esleme(a) for a in eksen_sanatcilari} - {""})
+    if not anahtarlar:
         return []
-
-    anahtarlar = [normalize_esleme(a) for a in eksen_sanatcilari]
     yer = ",".join("?" * len(anahtarlar))
-    komsular = conn.execute(
-        f"""SELECT aday_anahtar, MAX(pmi) pmi, SUM(birlikte) birlikte,
-                   GROUP_CONCAT(DISTINCT kutuphane_anahtar) kaynaklar
-              FROM liste_birlikteligi
-             WHERE kutuphane_anahtar IN ({yer})
-             GROUP BY aday_anahtar ORDER BY pmi DESC LIMIT ?""",
-        (*anahtarlar, adet * 3),
+    satirlar = conn.execute(
+        f"""SELECT kutuphane_anahtar, aday_anahtar, birlikte, pmi
+              FROM liste_birlikteligi WHERE kutuphane_anahtar IN ({yer})""",
+        anahtarlar,
     ).fetchall()
-    if not komsular:
+    if not satirlar:
         return []
+    baglar: dict[str, list[tuple[float, str]]] = defaultdict(list)
+    for a, b, _, deger in satirlar:
+        baglar[b].append((float(deger), a))
 
-    sahip_parca = {
-        (normalize_esleme(r[0]), normalize_esleme(r[1] or ""))
-        for r in conn.execute("SELECT artist, title FROM albums")
+    sahip_sanatci = {
+        normalize_esleme(r[0]) for r in conn.execute("SELECT DISTINCT artist FROM albums")
     }
-    sahip_sanatci = {a for a, _ in sahip_parca}
+
+    _liste_onbellek: dict[str, set[int]] = {}
+
+    def listeleri(anahtar: str) -> set[int]:
+        if anahtar not in _liste_onbellek:
+            _liste_onbellek[anahtar] = {r[0] for r in conn.execute(
+                "SELECT DISTINCT liste_id FROM liste_parca WHERE sanatci_anahtar = ?", (anahtar,))}
+        return _liste_onbellek[anahtar]
 
     sonuc: list[dict] = []
-    for komsu in komsular:
-        anahtar = komsu["aday_anahtar"]
+    sanatcilar: set[str] = set()
+    for anahtar, skor in birliktelik_sirala(satirlar, toplama=toplama):
         if anahtar in sahip_sanatci:
             continue
         # `parca_id` şart, `onizleme` değil: saklanmış URL kısa ömürlü
@@ -426,14 +548,21 @@ def aday_parcalar(
                 GROUP BY parca ORDER BY gecis DESC, sira LIMIT ?""",
             (anahtar, kisi_basi),
         ).fetchall()
+        if not parcalar:
+            continue
+        bag = sorted(baglar[anahtar], key=lambda x: (-x[0], x[1]))
+        ortak = listeleri(anahtar) & set().union(*(listeleri(k) for _, k in bag))
         for p in parcalar:
             sonuc.append({
                 "sanatci": p["sanatci"], "parca": p["parca"],
                 "onizleme": p["onizleme"], "parca_id": p["parca_id"],
-                "pmi": float(komsu["pmi"]),
-                "birlikte": int(komsu["birlikte"]),
-                "kaynaklar": (komsu["kaynaklar"] or "").split(",")[:3],
+                "pmi": bag[0][0],                 # en güçlü tek bağ (gerekçede)
+                "skor": float(skor),              # sıralama skoru (toplanmış)
+                "birlikte": len(ortak),
+                "bag_sayisi": len(bag),
+                "kaynaklar": [k for _, k in bag[:3]],
             })
-        if len({s["sanatci"] for s in sonuc}) >= adet:
+        sanatcilar.add(anahtar)
+        if len(sanatcilar) >= adet:
             break
     return sonuc

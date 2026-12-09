@@ -1,5 +1,7 @@
 """Yeniden kümelemede ad ve karar taşıma (`python/kumeleme/tasi.py`)."""
 
+from __future__ import annotations
+
 import sys
 import tempfile
 from pathlib import Path

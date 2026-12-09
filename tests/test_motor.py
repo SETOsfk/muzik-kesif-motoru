@@ -140,8 +140,8 @@ def test_sizinti_ve_motor_uctan_uca(tmp_path, monkeypatch):
                              (lid, sira, ad, ad, f"{ad} {sira}"))
 
     assert D.sizinti_listeleri(conn)["h"] == {10, 11}
-    eski = D.calistir(conn, sizinti=False, olcut="npmi", buzulme=1.0)
-    yeni = D.calistir(conn, sizinti=True, olcut="npmi", buzulme=1.0, motor=True)
+    eski = D.calistir(conn, gevsek=True, olcut="npmi", buzulme=1.0)
+    yeni = D.calistir(conn, olcut="npmi", buzulme=1.0, motor=True)
     h = sorted(D.kutuphane(conn)).index("h")
     assert eski["liste_birlikteligi"]["siralar"][h] is not None
     assert yeni["liste_birlikteligi"]["siralar"][h] is None, "sızan liste katmanda kalmış"

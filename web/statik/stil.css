@@ -59,18 +59,32 @@
 :root {
   color-scheme: light;
 
-  /* kâğıt ve yüzeyler — kitap kâğıdı, ağartılmamış */
-  --zemin: #f3efe7;
-  --zemin-2: #eae4d8;
-  --kart: #fbf9f4;
-  --kart-2: #f0ebe1;
-  --kenar: #dcd4c6;          /* kıl çizgi */
-  --kenar-parlak: #20232c;   /* baskı mürekkebi */
+  /* kâğıt ve yüzeyler — plak köşesi (2026-11-29): lamba altında krem kâğıt.
+   * Eskisi (#f3efe7, gri-bej) kitap sayfasıydı; dükkân ışığında sararır. */
+  --zemin: #f2e9da;
+  --zemin-2: #e9dcc6;
+  --kart: #fbf6ee;
+  --kart-2: #f3e9d9;
+  --kenar: #dccbb0;          /* kıl çizgi */
+  --kenar-parlak: #2b2420;   /* mürekkep */
 
-  /* metin — mavi-siyah baskı mürekkebi */
-  --metin: #20232c;
-  --metin-2: #4d515c;
-  --metin-3: #6c6f7a;
+  /* metin — sıcak kahve-siyah mürekkep (kontrast: 12,7 / 7,1 / 4,7 zeminde) */
+  --metin: #2b2420;
+  --metin-2: #574a41;
+  --metin-3: #73645a;
+
+  /* dükkân malzemesi: ceviz raf, kraft ayraç, lamba ışığı */
+  --ahsap: #7b5235;
+  --ahsap-2: #a0714c;
+  --ahsap-koyu: #4e3322;
+  --kraft: #dcc39b;
+  --kraft-2: #cdb083;
+  --kraft-metin: #3b2a1b;
+  --lamba: rgb(255 186 104 / .34);
+  --raf: linear-gradient(var(--ahsap-2), var(--ahsap) 45%, var(--ahsap-koyu));
+  --raf-golge: 0 6px 10px -4px rgb(60 34 18 / .55);
+  /* kâğıt dokusu: döşenen küçük gürültü; renk kahve, örtücülük ~%6 */
+  --doku: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .13 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* sinyal renkleri */
   --vurgu: #bb4628;         /* eylem — tek vurgu: kiremit */
@@ -116,8 +130,13 @@
   --parilti-kirmizi: none;
   --parilti-guc: 0;
   --metin-parilti: none;
-  --golge: 0 1px 2px rgb(32 35 44 / .08), 0 18px 40px -22px rgb(32 35 44 / .45);
+  --golge: 0 1px 2px rgb(60 38 22 / .10), 0 18px 40px -22px rgb(60 38 22 / .50);
   --golge-nesne: 0 2px 4px rgb(0 0 0 / .14), 0 22px 36px -18px rgb(0 0 0 / .5);
+
+  /* plak — Keşfet kartındaki nesne («4. PLAK»). Vinil siyahı ve ışık. */
+  --plak: #16171c;
+  --plak-2: #25272e;
+  --isik: rgb(255 255 255 / .16);
 
   /* biçim — kitap köşesi: neredeyse keskin */
   --r-s: 2px; --r-m: 3px; --r-l: 4px; --r-xl: 6px;
@@ -130,11 +149,6 @@
   --baslik-agirlik: 500;
   --baslik-harf: -.012em;
   --etiket-harf: .16em;
-
-  /* kâğıt: köşede iki soluk ay (1Q84). Sabit; içerik üstünden akar. */
-  --zemin-desen:
-    radial-gradient(circle at calc(100% - 130px) 250px, color-mix(in srgb, var(--ay) 20%, transparent) 0 64px, transparent 64.5px),
-    radial-gradient(circle at calc(100% - 52px) 168px, color-mix(in srgb, var(--ay-2) 34%, transparent) 0 15px, transparent 15.5px);
 
   /* ölçü ve hareket — sakin: uzun, yaysız */
   --b1: 4px;  --b2: 8px;  --b3: 12px; --b4: 16px;
@@ -178,7 +192,6 @@ body {
   margin: 0;
   min-height: 100vh;
   background: var(--zemin);
-  background-image: var(--zemin-desen);
   background-attachment: fixed;
   color: var(--metin);
   font: 400 17px/1.5 var(--font-govde);
@@ -678,15 +691,14 @@ ul.madde strong { color: var(--metin); }
 .deste-kart.giden { transition: transform .42s var(--hareket), opacity .42s var(--hareket); pointer-events: none; }
 /* Arkadaki kartların yalnız kenarı görünür; yazıları («Tam dinle» satırı)
  * öndeki kartın altından taşıp kalabalık yapıyordu. */
-.deste-kart .dk-govde, .deste-kart .dk-cal { transition: opacity .3s var(--hareket); }
+.deste-kart .dk-govde, .deste-kart .dk-calar { transition: opacity .3s var(--hareket); }
 .deste-kart[data-sira="1"] .dk-govde, .deste-kart[data-sira="2"] .dk-govde,
-.deste-kart[data-sira="1"] .dk-cal, .deste-kart[data-sira="2"] .dk-cal { opacity: 0; }
+.deste-kart[data-sira="1"] .dk-calar, .deste-kart[data-sira="2"] .dk-calar { opacity: 0; }
 
-/* Sanatçı fotoğrafı: ana görsel albüm kapağıyken köşede yuvarlak. Kapak yoksa
- * fotoğraf ana görsel olur ve yuvarlak gösterilmez (JS). */
-.dk-avatar { position: absolute; z-index: 3; left: var(--b4); bottom: var(--b4);
-             width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
-             border: 2px solid var(--ikincil); box-shadow: 2px 3px 0 var(--kenar-parlak);
+/* Sanatçı fotoğrafı: ana görsel albüm kapağıyken adın yanında yuvarlak. Kapak
+ * yoksa fotoğraf ana görsel olur ve yuvarlak gösterilmez (JS). */
+.dk-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+             border: 2px solid var(--kenar-parlak);
              opacity: 0; transition: opacity .35s var(--hareket); }
 .dk-avatar.yuklendi { opacity: 1; }
 
@@ -721,19 +733,6 @@ ul.madde strong { color: var(--metin); }
                 box-shadow: 0 0 calc(24px * var(--parilti-guc)) var(--kirmizi); }
 .dk-damga.ust { left: 50%; top: 40%; transform: translateX(-50%); color: var(--ikincil);
                 box-shadow: var(--parilti-ikincil); }
-
-.dk-cal {
-  position: absolute; z-index: 3; right: var(--b4); bottom: var(--b4);
-  width: 58px; height: 58px; border-radius: 50%; padding: 0; justify-content: center;
-  background: var(--vurgu-gecis); color: var(--vurgu-metin); border: 0;
-  box-shadow: var(--parilti); font-size: 1.25rem;
-}
-.dk-cal:hover { background: var(--vurgu-gecis); color: var(--vurgu-metin); filter: brightness(1.1); }
-.dk-cal svg { position: absolute; inset: -5px; width: 68px; height: 68px; transform: rotate(-90deg); }
-.dk-cal circle { fill: none; stroke: var(--metin); stroke-width: 2.5; stroke-linecap: round;
-                 stroke-dasharray: 201; stroke-dashoffset: 201; opacity: .85;
-                 transition: stroke-dashoffset .25s linear; }
-.dk-cal[disabled] { background: var(--kart-2); color: var(--metin-3); box-shadow: none; }
 
 .dk-govde { flex: 0 0 auto; display: flex; flex-direction: column;
             gap: 6px; padding: var(--b3) var(--b5) var(--b4); }
@@ -1011,7 +1010,6 @@ ul.madde strong { color: var(--metin); }
      arkasında kalıyordu. */
   .deste { height: calc(100dvh - 25rem - env(safe-area-inset-bottom, 0px)); min-height: 360px;
            margin-bottom: 30px; }
-  .dk-avatar { width: 52px; height: 52px; left: var(--b3); bottom: var(--b3); }
   .kesfet .cipler { padding-bottom: 2px; }
   .dd { width: 50px; height: 50px; }
   .dd.buyuk { width: 60px; height: 60px; }
@@ -1173,11 +1171,15 @@ button.tehlike:hover { background: var(--kirmizi); color: var(--zemin); }
 /* Temanın imzası. Yukarıdaki bileşenler tokenla çalışıyor; burada yalnız
  * kitap dilinin gerektirdiği biçim farkları var. */
 
-/* ---- köşedeki iki ay yalnız dar sütunlu sayfalarda (Keşfet, giriş): geniş
- * sayfalarda içerik oraya kadar uzanıyor ve yarı saydam kutuların ardından
- * ay görünüyordu. */
-body { background-image: none; }
-body:has(.kesfet), body.kapi-govde { background-image: var(--zemin-desen); }
+/* ---- oda: tepede sarı lamba ışığı, kâğıt dokusu. Her sayfada aynı; köşedeki
+ * iki ay (eski desen) geniş sayfalarda kutuların ardından görünüyordu, ışık
+ * şekil olmadığı için içerikle çakışmaz. Ay artık yalnız marka işaretinde. */
+/* Sabit bir katmanda, gövde zemininde değil: iOS Safari `background-attachment:
+ * fixed` tanımıyor ve ışığı sayfa boyunca uzatıyordu. Zemin rengi `html`de;
+ * gövde saydam, yoksa −1 katmanın üstünü örterdi. */
+body { background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 75% 60% at 50% -14%, var(--lamba), transparent 72%), var(--doku); }
 
 /* ---- yazı: gövde serif (kitap sayfası), etiketler aralıklı büyük harf */
 body { font-size: 17.5px; line-height: 1.55; font-optical-sizing: auto;
@@ -1310,7 +1312,6 @@ kbd { font-family: var(--font-etiket); font-size: .78em; }
   background: var(--ay); color: var(--metin); border: 0; box-shadow: var(--golge-nesne); }
 .dk-cal:hover, .lo-kapak .lo-cal:hover, .mz-kart-kapak .lo-cal:hover {
   background: var(--ay); color: var(--metin); filter: brightness(1.06); }
-.dk-cal circle { stroke: var(--metin); stroke-width: 2; opacity: .9; }
 .dk-cal[disabled] { background: transparent; color: var(--metin-3); box-shadow: none;
                     border: 1px solid var(--kenar); }
 
@@ -1357,21 +1358,15 @@ kbd { font-family: var(--font-etiket); font-size: .78em; }
 .deste-kart[data-sira="1"] .dk-gorsel, .deste-kart[data-sira="2"] .dk-gorsel { opacity: 0; }
 .deste { margin-bottom: 22px; }
 
-/* Görsel alanı: albüm kapağı alanın ortasında kare bir NESNE; etrafı kapak rengi. */
-/* `overflow: visible`: nesnenin gölgesi alanın altında kesilip çizgi bırakıyordu. */
-.dk-gorsel { background: transparent; container-type: size; min-height: 170px; overflow: visible;
+/* Görsel alanı: pikap (kılıf + plak + kol) alanın ortasında; etrafı kapak
+ * rengi. Geometri «4. PLAK»ta. `overflow: visible`: nesnenin gölgesi alanın
+ * altında kesilip çizgi bırakıyordu. */
+.dk-gorsel { background: transparent; container-type: size; min-height: 150px; overflow: visible;
              transition: opacity .3s var(--hareket); }
 .dk-gorsel::after { content: none; }
-.dk-gorsel > svg, .dk-gorsel > img.dk-ana {
-  inset: auto; left: 50%; top: calc(50% + 10px); translate: -50% -50%;
-  width: calc(100cqmin - 72px); height: calc(100cqmin - 72px);
-  border-radius: 1px; box-shadow: var(--golge-nesne); }
 .dk-ust { top: var(--b4); left: var(--b5); right: var(--b5); gap: 8px; }
 .dk-ust .rozet, .deste-kart .rozet { background: transparent; backdrop-filter: none;
   color: var(--metin-2); border-color: var(--kenar); }
-.dk-gorsel > img.dk-avatar { inset: auto auto var(--b3) var(--b5); width: 56px; height: 56px;
-  border: 2px solid var(--kapak); box-shadow: var(--golge-nesne); }
-.dk-cal { right: var(--b5); bottom: var(--b3); }
 
 .dk-govde { padding: var(--b2) var(--b5) var(--b5); gap: 4px; }
 .dk-sanatci { font-weight: 400; font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.3rem);
@@ -1479,13 +1474,8 @@ kbd { font-family: var(--font-etiket); font-size: .78em; }
   .alt-serit a.etkin::before { left: 46%; right: 46%; height: 2px; background: var(--vurgu);
                                box-shadow: none; }
   .deste { margin-bottom: 18px; }
-  .dk-gorsel > svg, .dk-gorsel > img.dk-ana { width: calc(100cqmin - 72px); height: calc(100cqmin - 72px);
-                                              top: calc(50% + 14px); }
   .dk-govde { padding: var(--b2) var(--b4) var(--b4); }
   .dk-ust { left: var(--b4); right: var(--b4); }
-  .dk-gorsel > img.dk-avatar { left: var(--b4); width: 46px; height: 46px; }
-  .dk-cal { right: var(--b4); width: 52px; height: 52px; }
-  .dk-cal svg { width: 62px; height: 62px; }
   .dk-gerekce { font-size: .95rem; }
   h1 { font-size: clamp(1.8rem, 1.4rem + 2vw, 2.3rem); }
 }
@@ -1498,8 +1488,6 @@ kbd { font-family: var(--font-etiket); font-size: .78em; }
   .egitim li { font-size: .92rem; line-height: 1.35; grid-template-columns: 34px 1fr; }
   .egitim .yon { width: 34px; height: 34px; }
   .egitim .aciklama { display: none; }
-  /* Telefonda köşedeki iki ay içeriğin altında kalıyor. */
-  body:has(.kesfet), body.kapi-govde { background-image: none; }
 }
 
 /* Tarzların — adlandır, sonra besle (2026-09-28). */
@@ -1925,3 +1913,445 @@ html { -webkit-tap-highlight-color: transparent; }
 tr.secili td { background: var(--vurgu-zemin); }
 td.en-iyi { font-weight: 600; color: var(--ikincil); }
 .soluk { color: var(--metin-3); }
+/* ============================================================ 4. PLAK ===
+ * Derinlik katmanı (2026-11-13). İKİ AY'ın kuralı duruyor — düz renk alanı,
+ * ortada tek nesne — ama nesne artık bir PLAK KILIFI: kapağın arkasında plak
+ * bekler, önizleme çalınca dışarı kayar ve 33⅓ devirle (tur = 1,8 sn) döner.
+ * Kart perspektifte durur; fareyle ışığa döner, sürüklenirken derinlikte de
+ * çevrilir. Hepsi CSS 3D: kütüphane yok, WebGL yok.
+ *
+ * Süs DURUM TAŞIMAZ: `.caliyor` yalnız `<audio>` olaylarının yansıması
+ * (kesfet.js:calDugmesi). Ses sinyaline tepki veren görsel YOK — önizlemeler
+ * başka kökten geliyor, tarayıcı örneklerini okutmuyor; okuyormuş gibi
+ * kıpırdayan çubuk uydurma olurdu. */
+
+.deste { perspective: 1400px; }
+.deste-kart[data-sira="0"]:not(.surukleniyor):not(.giden) {
+  transform: rotateX(calc(var(--ey, 0) * -3.5deg)) rotateY(calc(var(--ex, 0) * 5deg)); }
+/* Işık: kartın üstünde fareyi izleyen yumuşak parlama. */
+.dk-on::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
+  background: radial-gradient(circle at calc(50% + var(--ex, 0) * 45%) calc(35% + var(--ey, 0) * 35%),
+              var(--isik), transparent 58%);
+  mix-blend-mode: soft-light; }
+.deste-kart[data-sira="1"] .dk-on::after, .deste-kart[data-sira="2"] .dk-on::after { content: none; }
+
+/* ---- İKİ YÜZ: kart çevrilir. Ön kapak, arka «iç kapak» (gerekçe + künye).
+ * Kartın kendisi artık yalnız taşıyıcı: zemin ve gölge yüzlerde. Çevirme
+ * derinliği için perspektif KARTTA (destedeki perspektif kartın eğimi için). */
+.deste-kart { background: none; box-shadow: none; overflow: visible; display: block; perspective: 1600px; }
+.dk-ic { position: absolute; inset: 0; transform-style: preserve-3d;
+         transition: transform .75s var(--hareket); }
+.deste-kart.cevrik .dk-ic { transform: rotateY(180deg); }
+.dk-yuz { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden;
+          background: var(--kapak); color: var(--metin); border-radius: var(--r-l); box-shadow: var(--golge);
+          backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.dk-arka { transform: rotateY(180deg); padding: var(--b4) var(--b5); gap: var(--b3); }
+.deste-kart[data-sira="1"] .dk-arka, .deste-kart[data-sira="2"] .dk-arka { visibility: hidden; }
+
+/* Çevirme düğmesi: kapağın köşesinde küçük bir etiket. */
+.dk-cevir { position: absolute; z-index: 5; top: var(--b4); right: var(--b5); padding: 5px 10px;
+  font: 500 .68rem/1 var(--font-etiket); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--metin-2); background: transparent; border: 1px solid var(--kenar); border-radius: 999px;
+  cursor: pointer; transition: color .2s, border-color .2s; }
+.dk-cevir:hover { color: var(--metin); border-color: var(--metin); }
+.deste-kart[data-sira="1"] .dk-cevir, .deste-kart[data-sira="2"] .dk-cevir { opacity: 0; }
+.dk-arka .dk-cevir { top: 0; right: 0; }
+
+/* Arka yüz: kılıfın arkası. Başlık, gerekçenin tamamı, künye satırları. */
+.dk-arka-bas { position: relative; padding-right: 6.5rem; flex: none; }
+.dk-arka-bas h3 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.015em; margin-top: 6px; }
+.dk-arka-bas .dk-eser { margin: 2px 0 0; }
+.dk-not { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+          display: flex; flex-direction: column; gap: var(--b3);
+          border-top: 1px solid var(--kenar); padding-top: var(--b3); }
+.dk-not.tasiyor { mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.dk-not-metin { margin: 0; font-style: italic; font-size: 1rem; line-height: 1.45; color: var(--metin); }
+.dk-not-ek { margin: 0; font: 400 .78rem/1.45 var(--font-etiket); color: var(--metin-2); }
+.dk-kunye { margin: 0; display: grid; gap: 0; }
+.dk-kunye > div { display: grid; grid-template-columns: minmax(7.5rem, 38%) 1fr; gap: var(--b3);
+                  padding: 6px 0; border-top: 1px dotted var(--kenar); align-items: baseline; }
+.dk-kunye dt { font: 500 .66rem/1.4 var(--font-etiket); letter-spacing: var(--etiket-harf);
+               text-transform: uppercase; color: var(--metin-3); }
+.dk-kunye dd { margin: 0; font-size: .95rem; line-height: 1.35; color: var(--metin); }
+.dk-arka-alt { flex: none; margin: 0; font: 400 .68rem/1.4 var(--font-etiket); letter-spacing: .04em;
+               color: var(--metin-3); }
+
+/* Damgalar kartın üstünde, yüzlerin dışında. */
+.deste-kart > .dk-damga { top: 12%; z-index: 6; }
+.deste-kart > .dk-damga.ust { top: 26%; }
+
+/* ---- PİKAP (2026-11-29): kılıf + plak + ton kolu, bir de çalar şeridi.
+ * Kullanıcı: «plak kısmı daha ilgi çekici ve rahat kontrol edilebilir
+ * olsun». Eskiden plak kılıfın ardından biraz görünüyor, tek denetim
+ * köşedeki küçük daireydi; konum ne görünüyor ne değiştirilebiliyordu.
+ *
+ * Ölçüler kılıf kenarı `--s` cinsinden. `--s` kabın (`.dk-gorsel`) cq
+ * birimleriyle yazılı ama ÇOCUKTA çözülür (özel özellik belirteç olarak
+ * miras alınır), yani kabın kendi boyutuna göre. Kompozisyon 1,8·s geniş:
+ * çalarken solda kılıf (−0,40·s), ortada plak (+0,25·s), sağda kolun
+ * tabanı (+0,81·s). Dururken plak kılıfa döner, yalnız ucu görünür. */
+.dk-gorsel { --s: min(100cqh - 68px, (100cqw - 40px) / 1.8); --cy: calc(50% + 12px);
+             --kilif-x: -.24; --plak-x: .04; cursor: pointer; }
+.deste-kart.caliyor .dk-gorsel { --kilif-x: -.40; --plak-x: .25; }
+/* Dokunulabilir olduğunu söyle: fare üstündeyken plak biraz daha çıkar. */
+@media (hover: hover) {
+  .deste-kart[data-sira="0"]:not(.caliyor) .dk-gorsel:hover { --plak-x: .13; }
+}
+
+/* Kılıf (kapak) plağın önünde; fare eğimiyle birkaç piksel kayar — sahte
+ * paralaks. (`preserve-3d` kullanılamıyor: kart `overflow: hidden`.) */
+.dk-gorsel > svg, .dk-gorsel > img.dk-ana { z-index: 2; inset: auto; left: 50%; top: var(--cy);
+  width: var(--s); height: var(--s); translate: -50% -50%; border-radius: 2px;
+  box-shadow: var(--golge-nesne);
+  transform: translate(calc(var(--s) * var(--kilif-x) + var(--ex, 0) * -5px), calc(var(--ey, 0) * -4px));
+  transition: transform .8s var(--hareket), opacity .35s var(--hareket); }
+
+.dk-plak { position: absolute; z-index: 1; left: 50%; top: var(--cy); translate: -50% -50%;
+  width: calc(var(--s) * .94); aspect-ratio: 1; border-radius: 50%;
+  /* oluklar: iç içe ince halkalar; ortada etiket yatağı */
+  background:
+    radial-gradient(circle, transparent 0 34%, var(--plak) 34.5% 36%, transparent 36.5%),
+    repeating-radial-gradient(circle, var(--plak) 0 1.2px, var(--plak-2) 1.2px 2.6px);
+  box-shadow: var(--golge-nesne);
+  transform: translateX(calc(var(--s) * var(--plak-x) + var(--ex, 0) * 4px));
+  transition: transform .8s var(--hareket); }
+
+/* Ton kolu. Pivot kutunun (50%, 21,74%) noktasında (SVG: viewBox −22 −30
+ * 44 138, pivot 0,0); `translate` pivotu tam (left, top)'a oturtur, dönüş
+ * de pivot çevresinde. Kol boyu (pivot→iğne) 0,752·s = 0,8 × plak çapı.
+ * Açılar geometriden: 18° iğneyi dış oluğa, 34,6° iç oluğa koyar; arada
+ * önizlemenin ilerleyişi (`--ilerleme`, `<audio>`dan — uydurma değil). */
+.dk-kol { position: absolute; z-index: 3; left: calc(50% + var(--s) * .81); top: calc(var(--cy) - var(--s) * .376);
+  width: calc(var(--s) * .331); height: calc(var(--s) * 1.038);
+  translate: -50% -21.74%; transform-origin: 50% 21.74%; rotate: -4deg;
+  color: var(--metin); pointer-events: none; transition: rotate .9s var(--hareket); }
+.dk-kol svg { display: block; width: 100%; height: 100%; overflow: visible;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / .3)); }
+.dk-kol .kol-taban { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.dk-kol .kol-yatak, .dk-kol .kol-agirlik, .dk-kol .kol-kafa { fill: currentColor; }
+.dk-kol .kol-boru { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.deste-kart.caliyor .dk-kol { rotate: calc(18deg + var(--ilerleme, 0) * 16.6deg); transition: rotate .35s linear; }
+
+/* Çalar şeridi: büyük ay düğmesi, oluk gibi ilerleme çubuğu, süre. */
+.dk-calar { flex: none; position: relative; z-index: 3; display: flex; align-items: center; gap: var(--b3);
+            padding: 0 var(--b5) var(--b3); }
+.dk-cal { flex: none; position: relative; width: 50px; height: 50px; padding: 0; border-radius: 50%;
+          justify-content: center; font-size: 1.1rem; color: var(--gece); }
+.dk-cal:hover { color: var(--gece); }
+.dk-cal span { line-height: 1; translate: 1px 0; }
+.deste-kart.caliyor .dk-cal span { translate: 0 0; letter-spacing: -.1em; }
+/* Hardal kartta sarı düğme zemine karışıyordu: orada gece mavisi disk. */
+.deste-kart[data-kapak="2"] .dk-cal:not([disabled]) { background: var(--gece); color: var(--ay); }
+.dk-ilerleme { -webkit-appearance: none; appearance: none; flex: 1 1 auto; min-width: 0; height: 30px;
+               margin: 0; padding: 0; background: transparent; cursor: pointer; --dolu: 0%; }
+.dk-ilerleme::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--metin) var(--dolu), var(--kenar) var(--dolu)); }
+.dk-ilerleme::-moz-range-track { height: 4px; border-radius: 2px; background: var(--kenar); }
+.dk-ilerleme::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--metin); }
+.dk-ilerleme::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px;
+  border-radius: 50%; background: var(--ay); border: 2px solid var(--kapak); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+.dk-ilerleme::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ay);
+  border: 2px solid var(--kapak); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+.dk-ilerleme:focus-visible { outline: 2px solid var(--metin); outline-offset: 3px; border-radius: 4px; }
+.dk-ilerleme:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) {     /* parmak için büyük tutamak */
+  .dk-ilerleme::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
+  .dk-ilerleme::-moz-range-thumb { width: 18px; height: 18px; }
+}
+.dk-sure { flex: none; min-width: 5.4em; text-align: right; font: 500 .74rem/1 var(--font-etiket);
+           letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--metin-2); }
+
+/* Ad satırı: fotoğraf, ad, «Neden?». */
+.dk-kim { display: flex; align-items: center; gap: var(--b3); min-width: 0; }
+.dk-kim .dk-sanatci { flex: 1 1 auto; min-width: 0; }
+.dk-on .dk-cevir { position: static; flex: none; }
+/* Işık plakla DÖNMEZ (oda sabit): iki karşılıklı parlama dilimi. */
+.dk-plak::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0 8%, var(--isik) 14%, transparent 22% 58%,
+              var(--isik) 64%, transparent 72%);
+  mask: radial-gradient(circle, transparent 0 35%, #000 36%); }
+/* Göbek etiketi: kapağın kendisi (yoksa ay sarısı). Dönen tek parça bu —
+ * oluklar dönel simetrik, dönseler de aynı görünür. */
+.dk-plak i { position: absolute; inset: 33%; border-radius: 50%; overflow: hidden; background: var(--ay);
+  animation: plak-don 1.8s linear infinite paused; }
+.dk-plak i img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dk-plak i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12%; aspect-ratio: 1;
+  translate: -50% -50%; border-radius: 50%; background: var(--kapak); }
+.deste-kart.caliyor .dk-plak i { animation-play-state: running; }
+@keyframes plak-don { to { rotate: 1turn; } }
+
+/* ---- «Sen»: müzik evrenin — kâğıda basılmış gök atlası, üç boyutta döner.
+ * Solda harita, sağda seçilen albüm: evrenden çekilen plak. */
+.evren { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(210px, 25%, 290px);
+         border: 1px solid var(--kenar); border-radius: 20px; background: var(--kart); overflow: hidden; }
+.evren canvas { display: block; width: 100%; height: clamp(340px, 46vw, 540px);
+                cursor: grab; touch-action: pan-y; }
+.evren canvas:active { cursor: grabbing; }
+.evren-yan { display: flex; flex-direction: column; justify-content: center; gap: var(--b4);
+             padding: var(--b5); border-left: 1px solid var(--kenar); min-width: 0; }
+/* Kılıf + plak. Boşken yalnız plak durur (bekleyen pikap); seçimde kapak
+ * önüne gelir, çalarken plak dışarı kayar ve göbeği döner. */
+.evren-kilif { position: relative; width: min(100%, 190px); aspect-ratio: 1; margin-right: 22%; }
+.evren-plak { position: absolute; inset: 3%; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 34%, var(--plak) 34.5% 36%, transparent 36.5%),
+    repeating-radial-gradient(circle, var(--plak) 0 1.2px, var(--plak-2) 1.2px 2.6px);
+  box-shadow: var(--golge-nesne); transition: transform .7s var(--hareket); }
+.evren-plak i { position: absolute; inset: 33%; border-radius: 50%; background: var(--renk, var(--ay));
+                animation: plak-don 1.8s linear infinite paused; }
+.evren-plak i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14%; aspect-ratio: 1;
+                       translate: -50% -50%; border-radius: 50%; background: var(--kart); }
+.evren-kapak { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 2px;
+               background: var(--renk, var(--zemin-2)); box-shadow: var(--golge-nesne);
+               opacity: 0; transform: translateX(-12%); transition: opacity .4s var(--hareket), transform .6s var(--hareket); }
+.evren-yan.dolu .evren-kapak { opacity: 1; transform: none; }
+.evren-yan.dolu .evren-plak { transform: translateX(16%); }
+.evren-yan.caliyor .evren-plak { transform: translateX(34%); }
+.evren-yan.caliyor .evren-plak i { animation-play-state: running; }
+.evren-ad { margin: 0; min-width: 0; font-style: italic; font-size: 1.12rem; line-height: 1.25; color: var(--metin);
+            overflow-wrap: anywhere; }
+.evren-ad small { display: block; margin-top: 4px; font: 500 .64rem/1.5 var(--font-etiket); font-style: normal;
+                  letter-spacing: var(--etiket-harf); text-transform: uppercase; color: var(--metin-3); }
+.evren-cal { align-self: start; }
+.evren-cal[hidden] { display: none; }
+.evren-lejant { grid-column: 1 / -1; list-style: none; margin: 0; padding: var(--b3) var(--b4); display: flex;
+                flex-wrap: wrap; gap: 6px 8px; border-top: 1px solid var(--kenar); }
+.evren-lejant button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+                       font: 500 .74rem/1.3 var(--font-etiket); letter-spacing: .04em; color: var(--metin-2);
+                       background: transparent; border: 1px solid transparent; border-radius: 999px; cursor: pointer; }
+.evren-lejant button:hover { border-color: var(--kenar); }
+.evren-lejant button[aria-pressed="true"] { color: var(--metin); border-color: var(--kenar-parlak); }
+.evren-lejant i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--renk); }
+@media (max-width: 900px) {
+  .evren { grid-template-columns: minmax(0, 1fr); }
+  .evren-yan { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: var(--b3);
+               padding: var(--b3) var(--b4); border-left: 0; border-top: 1px solid var(--kenar); }
+  .evren-kilif { width: 64px; margin-right: 0; }
+  .evren-ad { font-size: 1rem; }
+  .evren-cal span { display: none; }
+  .evren-cal { align-self: center; }
+}
+
+/* ---- Listem: raftaki plak. Kapağın arkasından plak ucu görünür; üstüne
+ * gelince (ya da çalarken) biraz daha çıkar. Boş raf: çizim + tek eylem. */
+.lo-kapak { overflow: visible; isolation: isolate; }
+.lo-kapak img, .lo-kapak svg { border-radius: var(--r-m); z-index: 1; }
+.lo-kapak .lo-cal { z-index: 2; }
+.lo-kapak::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; z-index: 0;
+  background:
+    radial-gradient(circle, var(--ay) 0 16%, var(--plak) 16.5% 18%, transparent 18.5%),
+    repeating-radial-gradient(circle, var(--plak) 0 1.2px, var(--plak-2) 1.2px 2.6px);
+  transform: translateX(11%); transition: transform .5s var(--hareket); }
+.lo:hover .lo-kapak::before, .lo-kapak:has(.lo-cal.caliyor)::before { transform: translateX(22%); }
+.bos:has(.cizim) { display: flex; flex-direction: column; align-items: center; gap: var(--b3);
+                   text-align: center; padding: var(--b7) var(--b5); }
+.bos .cizim { width: min(260px, 70%); }
+.bos h2 { font-weight: 400; font-size: 1.5rem; color: var(--metin); }
+.bos p { margin: 0; max-width: 34ch; }
+
+/* ---- Yükleniyor: kart gelene kadar pikapta bir plak döner. Parlama
+ * dilimi plakla döner — burada amaç «çalışıyor» demek. */
+.deste-yukleniyor::after { content: ""; position: absolute; left: 50%; top: 45%; width: min(40%, 190px);
+  aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; box-shadow: var(--golge-nesne);
+  background:
+    radial-gradient(circle, var(--ay) 0 15%, var(--plak) 15.5% 17%, transparent 17.5%),
+    conic-gradient(from 0deg, transparent 0 9%, var(--isik) 14%, transparent 20% 59%, var(--isik) 64%, transparent 70%),
+    repeating-radial-gradient(circle, var(--plak) 0 1.2px, var(--plak-2) 1.2px 2.6px);
+  animation: plak-don 1.8s linear infinite; }
+
+/* Az hareket: dönen plaklar DURUR. Genel kural süreyi .01 ms yapıyor;
+ * sonsuz döngüde bu, her karede başka açı — titreme demek. */
+@media (prefers-reduced-motion: reduce) {
+  .dk-plak i, .evren-plak i, .deste-yukleniyor::after { animation: none !important; }
+}
+@media (max-width: 900px) {
+  .dk-arka { padding: var(--b3) var(--b4); gap: var(--b2); }
+  .dk-arka-bas h3 { font-size: 1.3rem; margin-top: 2px; }
+  .dk-not-metin { font-size: .94rem; line-height: 1.4; }
+  .dk-kunye > div { grid-template-columns: minmax(6.5rem, 40%) 1fr; padding: 5px 0; }
+  .dk-kunye dd { font-size: .9rem; }
+}
+
+/* ===================================================== 5. PLAK KÖŞESİ ===
+ * (2026-11-29) Kullanıcı: «cozy bir müzik dükkânına, bir müzik köşesine
+ * girilmiş gibi hissettirmeli». İKİ AY'ın dili duruyor (düz renk alanı,
+ * ortada nesne, serif); üstüne dükkânın malzemesi geldi: lamba ışığı ve
+ * kâğıt dokusu (bkz. 3. katman, body), tarz çipleri plak kasasının kraft
+ * AYRAÇLARI, deste ve Listem ceviz RAFTA, karar düğmeleri eski bir
+ * amfinin tuşları. Süs yine durum taşımaz; renk anlamı aynı (kiremit eylem,
+ * gece mavisi ölçüm). */
+
+/* ---- Kart gövdesi: ad satırı ve tek satırlık künye. */
+.dk-on .dk-sanatci { -webkit-line-clamp: 1; }
+.dk-parca:empty, .dk-geri-bildirim:empty { display: none; }
+.dk-calar-orta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.dk-calan { font: 500 .72rem/1.3 var(--font-etiket); letter-spacing: .04em; color: var(--metin-2);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.dk-calar .dk-ilerleme { flex: none; width: 100%; height: 24px; }
+.deste-kart.sessiz .dk-calan { visibility: hidden; }   /* önizleme yokken «çalıyor» denmez */
+
+/* ---- Plak kasası: tarz çipleri kraft ayraç, satırın altı kasanın ceviz
+ * kenarı. Seçili ayraç öne çekilmiş gibi yükselir ve koyulaşır. */
+.cipler { gap: 4px; align-items: flex-end; padding: 6px 2px 0; border-bottom: 3px solid var(--ahsap);
+          box-shadow: 0 3px 4px -3px rgb(60 34 18 / .45); }
+.cipler .cip { border-radius: 7px 7px 0 0; border: 1px solid var(--kraft-2); border-bottom: 0;
+  background: linear-gradient(var(--kraft), var(--kraft-2)); color: var(--kraft-metin);
+  padding: 7px 13px 6px; translate: 0 1px; transition: translate .2s var(--hareket), background .2s; }
+.cipler .cip b { opacity: .7; }
+.cipler .cip:hover { translate: 0 -2px; color: var(--kraft-metin); border-color: var(--ahsap-2); }
+.cipler .cip.etkin, .cipler .cip[aria-pressed="true"] { translate: 0 -3px; color: var(--kart);
+  background: linear-gradient(var(--ahsap-2), var(--ahsap)); border-color: var(--ahsap-koyu); }
+.cipler .cip.etkin b { opacity: .8; }
+
+/* ---- Raf: deste ceviz bir rafın üstünde durur; arkadaki kartların alt
+ * kenarları rafa değer (kart dönüşünün kökü %110'da, bkz. KEŞFET). */
+.deste::after { content: ""; position: absolute; z-index: 0; left: -14px; right: -14px;
+  top: calc(100% + 22px); height: 10px; border-radius: 2px; background: var(--raf);
+  box-shadow: var(--raf-golge); pointer-events: none; }
+.deste { margin-bottom: 38px; }
+
+/* ---- Karar düğmeleri: amfi tuşu. Basınca gerçekten iner. */
+.deste-dugmeler .dd { background: linear-gradient(var(--kart), var(--kart-2)); border: 1px solid var(--kenar);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 3px 0 var(--kenar), 0 10px 16px -10px rgb(60 34 18 / .5);
+  transition: translate .1s var(--hareket), box-shadow .1s var(--hareket), border-color .2s; }
+.deste-dugmeler .dd:hover { background: linear-gradient(var(--kart), var(--kart-2)); border-color: var(--metin-3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 3px 0 var(--kenar), 0 12px 18px -10px rgb(60 34 18 / .55); }
+.deste-dugmeler .dd:active { translate: 0 3px; transform: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 0 0 var(--kenar), 0 4px 8px -6px rgb(60 34 18 / .4); }
+.deste-dugmeler .dd.liste, .deste-dugmeler .dd.liste:hover {
+  background: linear-gradient(color-mix(in srgb, var(--vurgu) 86%, #fff), var(--vurgu)); border-color: var(--vurgu-2);
+  color: var(--vurgu-metin);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 3px 0 var(--vurgu-2), 0 12px 18px -10px rgb(120 40 20 / .6); }
+.deste-dugmeler .dd.liste:active { box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 0 0 var(--vurgu-2); }
+
+/* ---- Listem: her albüm rafta. Sütun aralığı 12px; parçalar 7'şer piksel
+ * taşıp birleşir, satır boyunca tek raf görünür. */
+.liste-izgara { row-gap: 34px; }
+.lo { position: relative; }
+.lo::after { content: ""; position: absolute; left: -7px; right: -7px; bottom: -15px; height: 8px;
+  background: var(--raf); box-shadow: var(--raf-golge); pointer-events: none; }  /* köşesiz: ekler görünmesin */
+
+/* ---- Masaüstü: kart YATAY. Solda pikap ve şerit, sağda iç sayfa (ad,
+ * künye, gerekçenin tamamı, bağlantılar). Dikey kartta plak 160 px'e
+ * sıkışıyor, gerekçe kırpılıyordu (1440×900'de ölçüldü). */
+@media (min-width: 1000px) {
+  /* Düğmeler 900 px yükseklikte katlamanın altında kalıyordu: günlük sayaç
+   * soru satırının sağına çıkar, üst boşluk daralır (~50 px). */
+  .govde:has(> .kesfet) { padding-top: var(--b5); }
+  .kesfet-bas { position: absolute; top: 3px; right: 0; }
+  .kesfet { max-width: 980px; }
+  .deste { height: clamp(320px, calc(100dvh - 26rem), 580px); }   /* 1280×720'de de düğmeler görünür */
+  .dk-on { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+           grid-template-rows: minmax(0, 1fr) auto; }
+  .dk-on > .dk-gorsel { grid-area: 1 / 1; min-height: 0; }
+  .dk-on > .dk-calar { grid-area: 2 / 1; padding: 0 var(--b5) var(--b5); }
+  .dk-on > .dk-govde { grid-area: 1 / 2 / 3 / 3; min-height: 0; overflow-y: auto; justify-content: center;
+    gap: 8px; padding: var(--b6) var(--b6) var(--b6) var(--b5);
+    background: color-mix(in srgb, var(--kapak-metin) 5%, transparent); border-left: 1px solid var(--kenar); }
+  .dk-on .dk-gerekce { -webkit-line-clamp: 7; font-size: 1.05rem; }
+  .dk-on .dk-sanatci { -webkit-line-clamp: 2; }
+}
+
+/* ---- Dikey kart (telefon, dar pencere). Kart kısaysa «tam dinle»
+ * bağlantıları ve tarz/yol rozetleri yalnız iç kapakta (künyede zaten
+ * yazılı), yer plağın. Ölçü kartın KENDİ yüksekliğine göre: aynı telefon
+ * tarayıcıda ve ana ekrandan açılınca başka yükseklik veriyor; tablette
+ * kart uzun, orada hepsi görünür. */
+.dk-on { container: yuz / size; }
+@container yuz (max-width: 700px) and (max-height: 560px) {
+  .dk-ust, .dk-govde .dk-dis { display: none; }
+  /* Asgari 150 px gövdeyi kartın dışına itiyordu (gerekçenin son satırı
+   * kesikti, 390×664'te ölçüldü); pikap `--s` ile zaten küçülüyor. */
+  .dk-gorsel { --s: min(100cqh - 26px, (100cqw - 40px) / 1.8); --cy: 50%; min-height: 96px; }
+  .dk-govde { padding-top: 4px; }
+  .dk-gerekce { -webkit-line-clamp: 2; }   /* tamamı iç kapakta; yer plağın */
+}
+@media (max-width: 900px) {
+  .dk-calar { padding: 0 var(--b4) var(--b2); gap: 10px; }
+  .dk-cal { width: 46px; height: 46px; }
+  .dk-avatar { width: 34px; height: 34px; }
+  .dk-on .dk-sanatci { font-size: clamp(1.45rem, 1.2rem + 1.4vw, 1.9rem); }
+  .dk-on .dk-cevir { padding: 6px 9px; }
+  .kesfet .deste { margin-bottom: 34px; }
+  .deste::after { left: -10px; right: -10px; height: 8px; top: calc(100% + 20px); }
+}
+/* Kısa telefon: günlük sayaç gizlenir (bugünkü karar ve seri Listem'de de
+ * var), düğmeler küçülür — kazanılan ~40 px doğrudan plağa gider. */
+@media (max-width: 900px) and (max-height: 760px) {
+  .kesfet-bas { display: none; }
+  .deste-dugmeler .dd { width: 46px; height: 46px; }
+  .deste-dugmeler .dd.buyuk { width: 56px; height: 56px; }
+  .deste-dugmeler .dd.kucuk { width: 40px; height: 40px; }
+}
+
+/* ---- Sayı kutuları (2026-11-29). Kullanıcı: «KPI'lar daha renkli ya da
+ * farklı olabilir; hepsi beyaz kutuda siyah yazı». Kutular artık kapak
+ * paletinden düz renk alanı (dükkândaki plak kılıfları gibi), büyük serif
+ * sayı, köşeden taşan bir çizim: tek sırada plak, çift sırada iki ay.
+ * Kutu içinde metin tokenları kapağın metin rengine göre yeniden
+ * tanımlanır (Keşfet kartıyla aynı yöntem); içteki her şey kendiliğinden
+ * uyar. Renk SIRADAN gelir, anlam taşımaz — yazılı etiket hep yanında. */
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div) {
+  --z: var(--kapak-0); --m: var(--kapak-0-metin);
+  --metin: var(--m); --metin-2: color-mix(in srgb, var(--m) 85%, var(--z));
+  --metin-3: color-mix(in srgb, var(--m) 72%, var(--z));
+  --kenar: color-mix(in srgb, var(--m) 24%, transparent);
+  --zemin-2: color-mix(in srgb, var(--m) 18%, transparent);
+  position: relative; overflow: hidden; isolation: isolate;
+  background: var(--z); color: var(--m); border: 0; border-radius: 16px;
+  padding: var(--b4) var(--b5) var(--b5); min-height: 8.5rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 14px 28px -20px rgb(60 34 18 / .6);
+  transition: transform .35s var(--hareket-yay), box-shadow .35s var(--hareket);
+}
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+2) { --z: var(--kapak-1); --m: var(--kapak-1-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+3) { --z: var(--kapak-2); --m: var(--kapak-2-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+4) { --z: var(--kapak-7); --m: var(--kapak-7-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(5n+5) { --z: var(--kapak-4); --m: var(--kapak-4-metin); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):hover { transform: translateY(-3px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 20px 34px -20px rgb(60 34 18 / .7); }
+/* Çizim: tek sırada köşeden çıkan plak (oluklar + göbek), çiftte iki ay. */
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div)::after {
+  content: ""; position: absolute; z-index: -1; right: -34px; bottom: -42px; width: 128px; aspect-ratio: 1;
+  border-radius: 50%; pointer-events: none; opacity: .55;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--m) 55%, transparent) 0 7%, transparent 7.5% 26%,
+                    color-mix(in srgb, var(--m) 30%, transparent) 26.5% 33%, transparent 33.5%),
+    repeating-radial-gradient(circle, color-mix(in srgb, var(--m) 16%, transparent) 0 1px, transparent 1.5px 4px);
+  transition: rotate 1.2s var(--hareket);
+}
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):nth-child(even)::after {
+  right: -18px; bottom: -26px; width: 104px; opacity: .5;
+  background: radial-gradient(circle at 62% 62%, color-mix(in srgb, var(--m) 22%, transparent) 0 36%, transparent 36.5%),
+              radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--m) 34%, transparent) 0 9%, transparent 9.5%); }
+:is(.olcu, .kpi2-kutu, .sen3-sayilar > div):hover::after { rotate: 40deg; }
+/* Etiket üstte küçük; sayı büyük ve serif. */
+.olcu dt, .kpi2-kutu > span:first-child, .sen3-sayilar span { color: var(--metin-2); opacity: .9; }
+.olcu dd, .kpi2-kutu > b, .sen3-sayilar b {
+  font-family: var(--font-baslik); font-weight: 400; letter-spacing: -.03em; line-height: 1;
+  font-size: clamp(2.5rem, 2rem + 1.6vw, 3.3rem); color: var(--m); margin-top: 6px;
+  font-variant-numeric: lining-nums tabular-nums; }
+.olcu .alt { color: var(--metin-2); font-size: .95rem; letter-spacing: 0; }
+.kpi2-kutu small { color: var(--metin-2); }
+.kpi2-olcek { background: var(--zemin-2); }
+.kpi2-olcek i { background: var(--m); }
+.sen3-sayilar { gap: var(--b3); }
+.sen3-sayilar > div { min-height: 7rem; padding: var(--b4); }
+/* Dönem: büyük on yıl, sıcak geçişli yazı. */
+.sen3-dev { background: linear-gradient(100deg, var(--vurgu), var(--ay) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+
+/* ---- Kaydırınca belirme: yerel CSS (view timeline), kütüphane yok. Desteği
+ * olmayan tarayıcı hiçbir şey kaybetmez; az hareket tercihinde kapalı. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.olcu, .kpi2-kutu, .sen3-sayilar > div, .kart2, .sen3-bolum, .analiz > .kart, .sen3-tarz) {
+      animation: beliris linear both; animation-timeline: view(); animation-range: entry 0% entry 180px; }
+  }
+}
+@keyframes beliris { from { opacity: 0; transform: translateY(28px) scale(.97); } }
+@media (max-width: 600px) {
+  :is(.olcu, .kpi2-kutu, .sen3-sayilar > div) { min-height: 6.4rem; padding: 14px 16px 16px; border-radius: 14px; }
+  .olcu dd, .kpi2-kutu > b, .sen3-sayilar b { font-size: 2.3rem; }
+  .izgara.bes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .izgara.bes > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

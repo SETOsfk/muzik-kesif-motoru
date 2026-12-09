@@ -90,6 +90,9 @@ gelen bir öneri kendi açıklamasını taşır:
 Her aday üretim stratejisinin (kredi sıçraması, sahne komşuluğu, bilinçli uzaklık)
 kendi şablonu vardır ve şablonun boşlukları sorgudan gelen gerçek sayılarla dolar.
 Uydurma yok, doğrulanabilir.
+**Gösterim (2026-11-29, kullanıcı kararı):** kullanıcıya sayı yazılmaz — «bağ gücü
++0,67» yerine «sık sık», «birkaç listede · zayıf bağ». Sözcük aynı sayıdan eşikle
+seçilir, sayı `dayanak`ta kalır (`python/gerekce.py`). Karar günlüğü (31).
 
 ### K9 — Label kullanılmaz (kullanıcı kararı, 2026-08-11)
 Plak şirketi sahne bloğundan çıkarıldı. Gerekçe: aynı label'dan çıkan iki albümün
@@ -406,6 +409,14 @@ Sayının sınırı da yazılır: gerçek etiket yalnızca sahip olunan 147 sana
 var, gizleneni geçen adayların çoğu da iyi öneri olabilir (missing-not-at-random).
 Bu yüzden mutlak seviye değil, yöntemler arası KIYAS güvenilirdir.
 
+**Sıkı protokol ve üretim varsayılanları (2026-11-28).** Listeler kütüphane
+sanatçılarının ADIYLA aranarak toplandığı için gizlenenin kendi aramasıyla gelmiş
+liste derlemden çıkarılır (sızıntı; `--gevsek` eski protokol). Komut satırı
+varsayılanları üretimin sabitleridir. Açık sınama yatağı: `scripts/acik_sinama.py`
+(iki uydurma dinleyici, kişisel veri yok). Bayraksız koşu ÜRETİMİ ölçer; kıyas:
+`--liste-toplama max,norm2` eşli bootstrap aralığı ve popülerlik farkı yazar.
+Karar günlüğü (28), (29).
+
 Değerlendirme kodu üretim kodunu ÇAĞIRIR ama kopyalamaz; kopyalarsa üretimdeki
 hatayı ölçemez. Kopyalanması gereken tek yer üretimin değerlendirmeyi imkânsız
 kılan kısıtları (kütüphaneyi aday havuzundan çıkarmak gibi) ve o zaman sebebi
@@ -516,14 +527,39 @@ Sen; teknik sayfalar menüde «Gelişmiş»; telefonda alt şerit. Görsel yoksa
 `web/yer_tutucu.py` (sanatçıdan türeyen kapak, kartın karşıt parlaklığında).
 Animasyon DURUMU taşımaz: kart girişi CSS, durum `data-sira`da (rAF'e bağlı
 sürüm arka plan sekmesinde desteyi görünmez bırakıyordu).
+**Plak köşesi (2026-11-29, `stil.css` «5. PLAK KÖŞESİ»):** aynı dil, dükkân
+malzemesiyle — sıcak krem kâğıt, lamba ışığı + doku, kraft tarz ayraçları,
+ceviz raf. Keşfet kartı pikap: kılıf + plak + ton kolu + çalar şeridi; kolun
+açısı ve çubuk `<audio>`nun yansıması. Masaüstünde kart yatay. Karar günlüğü (30).
+Sayı kutuları kapak paletinden renkli + çizimli, sayılar sayarak gelir, kartlar
+kaydırınca belirir (CSS view timeline); az hareket tercihinde kapalı. Günlük (31).
 
-## Güncel durum (son güncelleme 2026-11-08)
+**Plak katmanı (2026-11-13):** kullanıcının isteği «müzikle alakalı olsun, 3D
+bile olabilir». Tema değişmedi, derinlik eklendi (`stil.css` «4. PLAK»): Keşfet
+kartındaki nesne plak kılıfı — plak kapağın arkasında bekler, önizleme çalınca
+dışarı kayıp 33⅓ devirle döner; kart perspektifte fareyle eğilir. «Sen»de
+«Müzik evrenin»: üyelik matrisinin ilk üç ana bileşeni, dönen nokta bulutu
+(`python/sen.py:evren`, `statik/evren.js`), taşınan değişim payı yazılı. Hepsi
+CSS 3D + 2B tuval; yeni bağımlılık yok. **2026-11-28:** kart iki yüzlü — arkada
+«iç kapak» (gerekçe + `gerekce.kanit` künyesi, N tuşu); evrende tarz adları,
+dokunulan albüm yan panelde kılıftan çıkan plak + önizleme, tarz süzgeci;
+yüklenirken dönen plak. Az hareket tercihinde plaklar durur. Sese tepki veren görsel YOK (önizleme
+başka kökten, örnekler okunamıyor — okuyormuş gibi kıpırdayan çubuk uydurma olur).
+
+## Güncel durum (son güncelleme 2026-12-09)
 
 - **Sürüm 0.2.0** (`python/__init__.py`, `CHANGELOG.md`). Yeni kullanıcı Spotify'sız
   başlayabiliyor (`/basla` → sanatçı listesi), `/gizlilik` + hesap silme var, dağıtım
   paketi hazır (`Dockerfile`, `docker-compose.yml` + Caddy, `docs/yayin.md`).
-- **Testler:** `.venv/bin/python -m pytest` — 353 test; bulutta `librosa` ve `sklearn`
-  olmadığı için 2'si düşer. Temiz kurulumda
+- **Çalıştırma:** `./calistir.sh` (ortamı kurar, sunucuyu açar, tarayıcıyı getirir).
+- **Kullanıcının Mac'i:** proje `Masaüstü/Müzik/Müzik keşif/muzik-kesif-motoru`; `.venv`
+  macOS Command Line Tools Python 3.9 (LibreSSL 2.8.3). OpenSSL'e özgü stdlib
+  özelliklerine güvenme: `hashlib.scrypt` YOK (2026-11-29 giriş 500'ü; `hesap._scrypt`
+  `cryptography`ye düşüyor). 3.10+ sözdizimi de yok (`match`, `X | Y` çalışma anında).
+- **Dallar birleşti (2026-12-09, karar günlüğü (32)):** motor dalı (`serene-bohr`, 8 Kasım)
+  ile plak dalı (`compassionate-faraday`, 29 Kasım) `main`'de. Kullanıcının Mac'i `main`'i izler.
+- **Testler:** `.venv/bin/python -m pytest` — 368 test, hepsi geçiyor (3.13 ve 3.9'da
+  denendi). Temiz kurulumda
   `python-multipart` ve `httpx` gerekiyor (requirements'ta). Test gerçek
   `data/`ya YAZMAMALI; yeni testler (`tests/test_kesif.py`) geçici dizin ve
   ağsız sahte Deezer istemcisi kullanıyor.
@@ -562,17 +598,27 @@ sürüm arka plan sekmesinde desteyi görünmez bırakıyordu).
   parolayı değiştir, dosyanın iznini daralt.
 
 ### Sıradaki işler (öncelik sırasıyla)
--3. **Gerçek veri ölçüldü (bulutta, 2026-11-08; Drive'daki 2026-10-02 kopyasıyla):**
+-6. **Birleşik kodu Mac'te yeniden ölç (karar günlüğü (32)):** motor sayıları (MRR 0,152)
+   birleşmeden önce, motor dalının kendi liste yoluyla ölçülmüştü. Birleşik kodla
+   `degerlendirme --motor` ve `--ciftler` bir kez daha koşulup sayılar doğrulanmalı.
+-5. **Gerçek veri ölçüldü (bulutta, 2026-11-08; Drive'daki 2026-10-02 kopyasıyla):**
    motor + keşif cezası seçildi (karar günlüğü (24)). Mac'te güncel veriyle tekrarla:
    `python -m python.etiket_clap --gomu --yeniden` ve `--parca-gomu --yeniden`
    (eski CLAP gömüleri rastgele kesimliydi; ses yolu erişimde ~0), sonra
    `python -m python.motor --egit` ve `python -m python.discover.adaylar --tum-eksenler --strateji motor`.
--2. **Motoru gerçek veride ölç ve ayarla** (K24, karar günlüğü (22)):
+-4. **Motoru gerçek veride ölç ve ayarla** (K24, karar günlüğü (22)):
    `degerlendirme --motor --olcut npmi --buzulme 1 --melez-agirlik 1,2`, sonra
    `python -m python.motor --egit` ve `adaylar --tum-eksenler --strateji motor`;
    ardından `degerlendirme --ciftler docs/arastirma/insan-ciftleri.csv`.
    Önce CLAP gömülerini `--yeniden` ile tazele. Araştırmanın sıradaki adımları:
    `docs/arastirma/README.md` (Mutual Proximity, çok klip, vokalsiz CLAP).
+-3. Gerçek veride ölçüldü (karar günlüğü (29)): melezin liste girdisi `norm2`,
+   tek başına liste yolu `max` (norm2 orada popülerliği 10 → 20 yaptı). Adayları
+   yeniden üret: `python -m python.discover.adaylar --tum-eksenler`. Açık: melez
+   ölçümü kesmesiz, üretim `4 × adet`'te kesiyor — ölçülecek.
+-2. Bulut oturumunda gerçek veri: kullanıcı `scripts/bulut_paketi.sh` çalıştırınca Drive'daki
+   `Kesif-bulut/kesif-veri-parca-*` parçalarını indir, birleştir, sonra `degerlendirme
+   --baglam-disi dil|ruh|hepsi` ile temel ölçümü kıyasla (karar günlüğü 2026-11-13 (27)).
 -1. Spektral çalışma ölçüldü ve etkin (karar günlüğü (17)): liste yolu belirgin
    iyi, ses yolu kötü, melez karışık. Açık soru: ses yolunun kaybı eksen
    tanımından mı (tarzlar artık kalabalığa yakın) — gerekirse melez ağırlığını

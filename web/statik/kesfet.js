@@ -20,7 +20,6 @@
   const arka = document.getElementById('kesfet-arka');
   const azHareket = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const CEVRE = 201;          // dk-cal halkasının çevresi (r=32)
   const ESIK_X = 0.26;        // kart genişliğinin oranı — yatay karar eşiği
   const ESIK_Y = 0.18;        // kart yüksekliğinin oranı — yukarı karar eşiği
   const ESIK_HIZ = 0.55;      // px/ms — kısa ama hızlı savuruş da karar sayılır
@@ -110,7 +109,7 @@
     return {
       gorsel: kart.querySelector('.dk-gorsel'),
       cal: kart.querySelector('.dk-cal'),
-      halka: kart.querySelector('.dk-cal circle'),
+      ilerleme: kart.querySelector('.dk-ilerleme'),
       sag: kart.querySelector('.dk-damga.sag'),
       sol: kart.querySelector('.dk-damga.sol'),
       ust: kart.querySelector('.dk-damga.ust'),
@@ -130,6 +129,29 @@
     return a;
   }
 
+  /* «Tam dinle» satırı. Ön yüzde ve iç kapakta aynı; medya gelince ikisi de
+   * yenilenir (parça adı o zaman belli olur). */
+  function tamDinle(k) {
+    const q = `${k.artist} ${k.parca_adi || k.title}`;
+    return [el('span', 'etiket-ust', t('tam dinle', 'full track')),
+      disBag('Spotify', `https://open.spotify.com/search/${encodeURIComponent(q)}`),
+      disBag('YT Music', `https://music.youtube.com/search?q=${encodeURIComponent(q)}`),
+      disBag('Deezer', `https://www.deezer.com/search/${encodeURIComponent(q)}`),
+      disBag('Bandcamp', `https://bandcamp.com/search?q=${encodeURIComponent(`${k.artist} ${k.album_adi || k.title}`)}`)];
+  }
+
+  /* Ton kolu: pivot (0,0), kol aşağı bakar, iğne ucu ≈ 100 birim aşağıda.
+   * Açısı CSS'te: dururken park yerinde, çalarken plağın üstünde ve
+   * önizleme ilerledikçe içe doğru (`--ilerleme`, `<audio>`dan). */
+  const KOL_SVG = '<svg viewBox="-22 -30 44 138" aria-hidden="true">'
+    + '<circle class="kol-taban" r="13"/><circle class="kol-yatak" r="6"/>'
+    + '<rect class="kol-agirlik" x="-6" y="-28" width="12" height="11" rx="2"/>'
+    + '<path class="kol-boru" d="M0 -18 V84 L-7 96"/>'
+    + '<rect class="kol-kafa" x="-12.5" y="92" width="10" height="10" rx="1.5" transform="rotate(30 -7.5 97)"/></svg>';
+
+  /* 0:07 biçimi — önizlemeler 30 sn, saat gerekmez. */
+  const dakika = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
   function kartOlustur(k) {
     const kart = el('article', 'deste-kart');
     kart.dataset.aday = k.aday_id;
@@ -137,26 +159,48 @@
     if (Number.isInteger(k.kapak_renk)) kart.dataset.kapak = String(k.kapak_renk);
     kart.setAttribute('aria-label', `${k.artist} — ${k.title}`);
 
+    // PİKAP: kılıf (kapak) + plak + ton kolu. Plağa ya da kılıfa dokunmak
+    // çal/durdur. Süs durum taşımaz: çalma durumu `oynatici`da, buraya
+    // `.caliyor` sınıfı ve `--ilerleme` değişkeniyle yansır.
     const gorsel = el('div', 'dk-gorsel');
+    gorsel.title = t('Plağa dokun: çal / durdur', 'Tap the record to play / pause');
     gorsel.innerHTML = k.yer_tutucu || '';           // sunucuda kaçırılmış SVG
+    const plak = el('div', 'dk-plak');
+    plak.setAttribute('aria-hidden', 'true');
+    plak.append(el('i'));
+    gorsel.prepend(plak);
+    const kol = el('div', 'dk-kol');
+    kol.innerHTML = KOL_SVG;                         // sabit çizim, sunucu verisi değil
     const ust = el('div', 'dk-ust');
     ust.append(el('span', 'rozet mavi', k.eksen_ad), el('span', 'rozet mor', k.strateji_ad));
-    gorsel.append(ust,
-      el('div', 'dk-damga sag', t('Listeye', 'Save')), el('div', 'dk-damga sol', t('Geç', 'Pass')),
-      el('div', 'dk-damga ust', t('Biliyorum', 'Know it')));
+    gorsel.append(kol, ust);
+
+    // ÇALAR ŞERİDİ: büyük çal düğmesi, sarılabilir ilerleme, süre. Eskiden
+    // tek denetim köşedeki küçük daireydi; konum ne görünüyor ne değişiyordu.
+    const calar = el('div', 'dk-calar');
     const cal = el('button', 'dk-cal');
     cal.type = 'button';
     cal.setAttribute('aria-label', t('Önizlemeyi çal', 'Play preview'));
-    cal.innerHTML = `<svg viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="32"/></svg><span>▶</span>`;
-    gorsel.append(cal);
+    cal.append(el('span', null, '▶'));
+    const ilerleme = el('input', 'dk-ilerleme');
+    Object.assign(ilerleme, { type: 'range', min: '0', max: '1000', step: '1', value: '0' });
+    ilerleme.setAttribute('aria-label', t('Önizlemede konum', 'Position in the preview'));
+    const orta = el('div', 'dk-calar-orta');
+    orta.append(el('span', 'dk-calan'), ilerleme);    // üstte çalan parça, altında konum
+    calar.append(cal, orta, el('span', 'dk-sure', '0:00'));
 
     const govde = el('div', 'dk-govde');
-    govde.append(el('h2', 'dk-sanatci', k.artist));
+    const kim = el('div', 'dk-kim');
+    const cevirOn = el('button', 'dk-cevir', t('Neden? ↻', 'Why? ↻'));
+    cevirOn.type = 'button';
+    cevirOn.title = t('Kartı çevir: gerekçe ve dayanak', 'Flip the card: reasoning and evidence') + ' · N';
+    kim.append(el('h2', 'dk-sanatci', k.artist), cevirOn);
+    govde.append(kim);
     const eser = el('p', 'dk-eser');
     eser.append(el('b', null, k.title));
     govde.append(eser, el('p', 'dk-parca'), el('p', 'dk-geri-bildirim'));
     const gerekce = el('p', 'dk-gerekce', k.gerekce);
-    gerekce.title = t('Dokun, tamamını göster', 'Tap to read it all');
+    gerekce.title = t('Dokun: kartı çevir, dayanağı gör', 'Tap to flip the card and see the evidence');
     govde.append(gerekce);
     const etiketler = el('div', 'etiketler');
     (k.olcum || []).forEach((e) => etiketler.append(el('span', 'rozet gri', e)));
@@ -164,10 +208,55 @@
     if (etiketler.childElementCount) govde.append(etiketler);
     govde.append(el('div', 'dk-dis'));
 
-    kart.append(gorsel, govde);
+    // İKİ YÜZ. Ön: kapak. Arka: «iç kapak» — gerekçenin tamamı ve dayandığı
+    // sayılar, plak kılıfının arkasındaki künye gibi. Damgalar yüzlerin
+    // DIŞINDA: kart çevrikken sürüklenirse de görünürler.
+    const on = el('div', 'dk-yuz dk-on');
+    on.append(gorsel, calar, govde);
+    const arka = arkaYuz(k);
+    const ic = el('div', 'dk-ic');
+    ic.append(on, arka);
+    kart.append(ic,
+      el('div', 'dk-damga sag', t('Listeye', 'Save')), el('div', 'dk-damga sol', t('Geç', 'Pass')),
+      el('div', 'dk-damga ust', t('Biliyorum', 'Know it')));
     kartGuncelle(k, kart);
     surukleBagla(kart);
     return kart;
+  }
+
+  function arkaYuz(k) {
+    const arka = el('div', 'dk-yuz dk-arka');
+    arka.inert = true;                                  // ön yüzdeyken odaklanamaz, okunmaz
+    const bas = el('header', 'dk-arka-bas');
+    const geri = el('button', 'dk-cevir', t('↺ Kapak', '↺ Cover'));
+    geri.type = 'button';
+    bas.append(el('p', 'etiket-ust', t('iç kapak', 'liner notes')), el('h3', null, k.artist),
+      el('p', 'dk-eser', k.title), geri);
+    const not = el('div', 'dk-not');
+    not.append(el('p', 'dk-not-metin', k.gerekce));
+    if (k.geri_bildirim) not.append(el('p', 'dk-not-ek', k.geri_bildirim));
+    const kunye = el('dl', 'dk-kunye');
+    [...(k.kanit || []), [t('Tarz', 'Style'), k.eksen_ad], [t('Bulunduğu yol', 'Found via'), k.strateji_ad]]
+      .forEach(([etiket, deger]) => {
+        if (!deger) return;
+        const satir = el('div');
+        satir.append(el('dt', null, etiket), el('dd', null, deger));
+        kunye.append(satir);
+      });
+    not.append(kunye, el('div', 'dk-dis'));
+    arka.append(bas, not, el('p', 'dk-arka-alt', t('Hepsi bu öneriyi getiren yoldan; tahmin değil.',
+      'All of this comes from how the pick was found, not guesswork.')));
+    return arka;
+  }
+
+  /* Kartı çevir. Durum DOM'da tek sınıf (`cevrik`); görünmeyen yüz `inert`. */
+  function cevir(kart) {
+    if (!kart) return;
+    const cevrik = kart.classList.toggle('cevrik');
+    kart.querySelector('.dk-on').inert = cevrik;
+    kart.querySelector('.dk-arka').inert = !cevrik;
+    const not = kart.querySelector('.dk-not');
+    not.classList.toggle('tasiyor', not.scrollHeight > not.clientHeight + 1);
   }
 
   /* Medya geldikçe kartı yerinde güncelle (yeniden kurmadan). */
@@ -176,7 +265,7 @@
     if (!kart) return;
     const g = kart.querySelector('.dk-gorsel');
     // Ana görsel: albüm kapağı; yoksa sanatçı fotoğrafı. Kapak varken fotoğraf
-    // köşede yuvarlak durur — kart hem albümü hem sanatçıyı gösterir.
+    // adın yanında yuvarlak durur — kart hem albümü hem sanatçıyı gösterir.
     const ana = k.kapak || k.sanatci_gorsel;
     if (ana && !g.querySelector('img.dk-ana')) {
       const img = new Image();
@@ -185,43 +274,53 @@
       img.onload = () => img.classList.add('yuklendi');
       img.onerror = () => img.remove();          // yer tutucu görünür kalır
       img.src = ana;
-      g.insertBefore(img, g.querySelector('.dk-ust'));
+      g.insertBefore(img, g.querySelector('.dk-kol'));
     }
-    if (k.kapak && k.sanatci_gorsel && !g.querySelector('img.dk-avatar')) {
+    const etiket = kart.querySelector('.dk-plak i');
+    if (k.kapak && etiket && !etiket.firstChild) {  // plağın göbek etiketi: kapağın kendisi
+      const e = new Image();
+      e.alt = ''; e.decoding = 'async'; e.draggable = false;
+      e.onerror = () => e.remove();
+      e.src = k.kapak;
+      etiket.append(e);
+    }
+    const kim = kart.querySelector('.dk-kim');
+    if (k.kapak && k.sanatci_gorsel && !kim.querySelector('img.dk-avatar')) {
       const av = new Image();
-      av.alt = k.artist; av.decoding = 'async'; av.draggable = false;
+      av.alt = ''; av.decoding = 'async'; av.draggable = false;   // ad hemen yanında yazılı
       av.className = 'dk-avatar';
       av.onload = () => av.classList.add('yuklendi');
       av.onerror = () => av.remove();
       av.src = k.sanatci_gorsel;
-      g.append(av);
+      kim.prepend(av);
     }
     const eser = kart.querySelector('.dk-eser');
     eser.replaceChildren(el('b', null, k.title));
     const ek = [k.album_adi && k.album_adi !== k.title ? k.album_adi : null, k.year].filter(Boolean);
     if (ek.length) eser.append(document.createTextNode(` · ${ek.join(' · ')}`));
 
+    // Çalan parça şeritte durur («şimdi çalıyor»); gövdede yalnız yedek notu.
+    const calan = kart.querySelector('.dk-calan');
+    calan.textContent = k.parca_adi ? `▸ ${k.parca_adi}` : '';
+    calan.title = k.parca_adi || '';
     const parca = kart.querySelector('.dk-parca');
     parca.replaceChildren();
-    if (k.parca_adi && k.parca_adi !== k.title) parca.append(`▸ ${k.parca_adi}`);
-    if (k.yedek) parca.append(el('span', 'yedek', t('  · önerilen parçanın önizlemesi yok, yerine bu çalıyor', '  · the suggested track has no preview, playing this one instead')));
+    if (k.yedek) parca.append(el('span', 'yedek', t('Önerilen parçanın önizlemesi yok, yerine bu çalıyor.', 'The suggested track has no preview, so this one plays instead.')));
 
     const gb = kart.querySelector('.dk-geri-bildirim');
     gb.textContent = k.geri_bildirim || '';
     gb.className = `dk-geri-bildirim ${k.geri_bildirim_yon === 'eksi' ? 'eksi' : ''}`;
 
-    const q = `${k.artist} ${k.parca_adi || k.title}`;
-    const dis = kart.querySelector('.dk-dis');
-    dis.replaceChildren(el('span', 'etiket-ust', t('tam dinle', 'full track')),
-      disBag('Spotify', `https://open.spotify.com/search/${encodeURIComponent(q)}`),
-      disBag('YT Music', `https://music.youtube.com/search?q=${encodeURIComponent(q)}`),
-      disBag('Deezer', `https://www.deezer.com/search/${encodeURIComponent(q)}`),
-      disBag('Bandcamp', `https://bandcamp.com/search?q=${encodeURIComponent(`${k.artist} ${k.album_adi || k.title}`)}`));
+    kart.querySelectorAll('.dk-dis').forEach((dis) => dis.replaceChildren(...tamDinle(k)));
 
     // Medya çözülene kadar düğme açık; çözüldü ve önizleme yoksa kapalı.
     const cal = kart.querySelector('.dk-cal');
-    cal.disabled = 'onizleme' in k && !k.onizleme;
-    if (cal.disabled) cal.title = t('Bunun önizlemesi yok. Tam dinlemek için alttaki bağlantıları kullan.', 'No preview for this one. Use the links below to hear it in full.');
+    const yok = 'onizleme' in k && !k.onizleme;
+    cal.disabled = yok;
+    kart.querySelector('.dk-ilerleme').disabled = yok;
+    kart.classList.toggle('sessiz', yok);
+    if (yok) kart.querySelector('.dk-sure').textContent = t('önizleme yok', 'no preview');
+    if (yok) cal.title = t('Bunun önizlemesi yok. «Tam dinle» bağlantıları kartın arkasında da var.', 'No preview for this one. The «full track» links are on the back of the card too.');
     if (kart.dataset.sira === '0') arkaPlan(k);
   }
 
@@ -263,8 +362,6 @@
   function bitisMetni() {
     if (!d.muzisyen) return;
     const ad = kok.dataset.muzisyenAdi || '';
-    const v = d.bitisBilgi || {};
-    const esik = Math.round((v.esik || 0.5) * 100);
     const baslik = bos.querySelector('h2');
     const metin = document.getElementById('deste-bos-metin');
     if (d.bitis === 'profil_yok') {
@@ -273,8 +370,8 @@
                             `We haven't measured how ${ad} plays yet, or there are no measured picks to compare.`);
     } else {
       baslik.textContent = t(`${ad} gibi çalan başka kimse yok`, `No one else plays like ${ad}`);
-      metin.textContent = t(`Kalan adayların benzerliği %${esik}'in altına düştü. Daha uzaktakileri göstermek, benzemeyenleri benziyor diye sunmak olurdu.`,
-                            `Everyone left is under ${esik}% alike. Showing them would mean passing off poor matches as similar.`);
+      metin.textContent = t('Kalanlar ona yeterince benzemiyor; benzemeyeni benziyor diye sunmayalım.',
+                            'The rest don\'t play enough like them, and we won\'t pretend they do.');
     }
   }
 
@@ -297,9 +394,17 @@
 
   /* ---------------------------------------------------------- ses --- */
 
+  /* `oynatici`daki ses hangi kartın? Kart değişince eski sesin geç gelen
+   * olayları (pause, timeupdate) yeni kartın çubuğunu ve düğmesini
+   * boyamasın; yeni kartın sesi hazır değilken «çal» eskisini çalmasın. */
+  let sesSahibi = '';
+  const benim = () => sesSahibi !== '' && sesSahibi === d.kuyruk[0]?.aday_id;
+  function sesYukle(k) { oynatici.src = k.onizleme; sesSahibi = k.aday_id; }
+
   async function calmayaHazirla(k) {
     oynatici.pause();
-    halkaSifirla();
+    sesSahibi = '';
+    ilerlemeYaz(0, 0);
     await medyaHazirla(k);
     if (d.kuyruk[0] !== k) return;              // bu arada kaydırıldı
     arkaPlan(k);
@@ -309,52 +414,61 @@
       k._medya = null; await medyaHazirla(k);
     }
     if (!k.onizleme) { calDugmesi(false); return; }
-    oynatici.src = k.onizleme;
+    sesYukle(k);
     if (sesAcik && d.etkilesim) oynatici.play().catch(() => calDugmesi(false));
   }
 
   function calDugmesi(caliyor) {
     const kart = ustKart();
     if (!kart) return;
+    kart.classList.toggle('caliyor', caliyor);
     const s = kart.querySelector('.dk-cal span');
     if (s) s.textContent = caliyor ? '❚❚' : '▶';
     kart.querySelector('.dk-cal')?.setAttribute('aria-label', caliyor ? t('Durdur', 'Pause') : t('Önizlemeyi çal', 'Play preview'));
   }
 
-  function halkaSifirla() {
-    const h = ustKart()?.querySelector('.dk-cal circle');
-    if (h) h.style.strokeDashoffset = String(CEVRE);
+  /* İlerleme üç yerde görünür: çubuk, süre, ton kolunun açısı (`--ilerleme`).
+   * Kaynak tek: `<audio>`. Sürüklenirken çubuğa yazılmaz, parmağın altından
+   * kaçmasın. */
+  function ilerlemeYaz(an, sure) {
+    const kart = ustKart();
+    if (!kart) return;
+    const oran = sure ? Math.min(1, an / sure) : 0;
+    const cubuk = kart.querySelector('.dk-ilerleme');
+    if (cubuk && !cubuk.matches(':active')) cubuk.value = String(Math.round(oran * 1000));
+    cubuk?.style.setProperty('--dolu', `${(oran * 100).toFixed(2)}%`);
+    kart.style.setProperty('--ilerleme', oran.toFixed(4));
+    const yazi = kart.querySelector('.dk-sure');
+    if (yazi) yazi.textContent = sure ? `${dakika(an)} / ${dakika(sure)}`
+      : (kart.classList.contains('sessiz') ? t('önizleme yok', 'no preview') : '0:00');
   }
+  const ilerlemeTazele = () => { if (benim()) ilerlemeYaz(oynatici.currentTime, oynatici.duration || 0); };
 
   function calDurdur() {
     const k = d.kuyruk[0];
     if (!k || !k.onizleme) return;
     d.etkilesim = true;
     if (oynatici.paused) {
-      if (!oynatici.src) oynatici.src = k.onizleme;
+      if (!benim()) sesYukle(k);
       oynatici.play().catch(() => bildir(t('Önizleme çalınamadı', 'Couldn\'t play the preview')));
     } else {
       oynatici.pause();
     }
   }
 
-  oynatici.addEventListener('play', () => calDugmesi(true));
-  oynatici.addEventListener('pause', () => calDugmesi(false));
-  oynatici.addEventListener('ended', () => calDugmesi(false));
-  oynatici.addEventListener('timeupdate', () => {
-    const h = ustKart()?.querySelector('.dk-cal circle');
-    if (h && oynatici.duration) {
-      h.style.strokeDashoffset = String(CEVRE * (1 - oynatici.currentTime / oynatici.duration));
-    }
-  });
+  oynatici.addEventListener('play', () => { if (benim()) calDugmesi(true); });
+  oynatici.addEventListener('pause', () => { if (benim()) calDugmesi(false); });
+  oynatici.addEventListener('ended', () => { if (benim()) calDugmesi(false); });
+  oynatici.addEventListener('timeupdate', ilerlemeTazele);
+  oynatici.addEventListener('loadedmetadata', ilerlemeTazele);
   // İmza dolmuşsa (403) bir kez tazele ve yeniden dene.
   oynatici.addEventListener('error', async () => {
     const k = d.kuyruk[0];
-    if (!k || k._yenilendi) return;
+    if (!k || k._yenilendi || !benim()) return;
     k._yenilendi = true; k._medya = null;
     await medyaHazirla(k);
     if (d.kuyruk[0] === k && k.onizleme) {
-      oynatici.src = k.onizleme;
+      sesYukle(k);
       if (d.etkilesim && sesAcik) oynatici.play().catch(() => {});
     }
   });
@@ -450,7 +564,13 @@
 
   function sayaclar(v) {
     if (typeof v.liste === 'number') {
-      document.querySelectorAll('[data-liste-sayac]').forEach((e) => { e.textContent = v.liste; e.hidden = !v.liste; });
+      document.querySelectorAll('[data-liste-sayac]').forEach((e) => {
+        if (e.textContent !== String(v.liste) && e.animate && !azHareket) {
+          e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }],
+            { duration: 420, easing: 'cubic-bezier(.34,1.36,.64,1)' });
+        }
+        e.textContent = v.liste; e.hidden = !v.liste;
+      });
     }
     if (v.bugun) {
       for (const [ad, deger] of Object.entries(v.bugun)) {
@@ -477,9 +597,17 @@
 
     kart.addEventListener('pointerdown', (e) => {
       if (kart.dataset.sira !== '0' || e.button > 0) return;
-      if (e.target.closest('a, .dk-gerekce, .dk-cal')) return;
+      // Çalar şeridi denetimdir, kaydırma yüzeyi değil: ıskalanan dokunuş kartı oynatmasın.
+      if (e.target.closest('a, button, input, .dk-gerekce, .dk-calar')) return;
+      const not = e.target.closest('.dk-not');
+      if (not && not.scrollHeight > not.clientHeight + 1) return;   // taşan not kaydırılır, sürüklenmez
       d.etkilesim = true;
-      s = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0 };
+      // Dokunuşun pikapta başlayıp başlamadığı BURADA saklanır: yakalamadan
+      // (setPointerCapture) sonra pointerup'ın hedefi kartın kendisi oluyor
+      // ve `closest('.dk-gorsel')` hep boş dönüyordu — plağa dokunmak hiç
+      // çalmıyordu (2026-11-29, başsız tarayıcıda ölçüldü).
+      s = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0,
+            pikapta: !!e.target.closest('.dk-gorsel') };
       kart.setPointerCapture(e.pointerId);
       kart.classList.add('surukleniyor');
     });
@@ -488,7 +616,7 @@
       if (!s) return;
       s.dx = e.clientX - s.x0;
       s.dy = e.clientY - s.y0;
-      kart.style.transform = `translate(${s.dx}px, ${s.dy}px) rotate(${s.dx / 18}deg)`;
+      kart.style.transform = `translate(${s.dx}px, ${s.dy}px) rotate(${s.dx / 18}deg) rotateY(${s.dx / 24}deg)`;
       const w = kart.offsetWidth, h = kart.offsetHeight;
       const yatay = Math.abs(s.dx) >= Math.abs(s.dy);
       o.sag.style.opacity = yatay ? Math.max(0, Math.min(1, s.dx / (w * ESIK_X))) : 0;
@@ -506,10 +634,10 @@
       s = null;
       [o.sag, o.sol, o.ust].forEach((x) => { x.style.opacity = 0; });
 
-      if (hareket < 6) {                           // dokunuş: görsele dokun = çal/durdur
+      if (hareket < 6) {                           // dokunuş: plağa/kılıfa dokun = çal/durdur
         kart.classList.remove('surukleniyor');
         kart.style.transform = '';
-        if (e && e.target.closest('.dk-gorsel')) calDurdur();
+        if (e && surukleme.pikapta) calDurdur();
         return;
       }
       const yatay = Math.abs(surukleme.dx) >= Math.abs(surukleme.dy);
@@ -524,8 +652,39 @@
     kart.addEventListener('pointercancel', () => birak(null));
 
     o.cal.addEventListener('click', (e) => { e.stopPropagation(); calDurdur(); });
-    kart.querySelector('.dk-gerekce').addEventListener('click', (e) => {
-      e.currentTarget.classList.toggle('acik');
+    // Sarma: çubuk sürüklenince ses o ana atlar. Ses henüz yüklenmediyse
+    // (süre bilinmiyor) yüklenir; konum, meta veri gelince uygulanır.
+    o.ilerleme.addEventListener('input', () => {
+      const k = d.kuyruk[0];
+      if (!k || kart.dataset.sira !== '0' || !k.onizleme) return;
+      d.etkilesim = true;
+      if (!benim()) sesYukle(k);
+      const oran = Number(o.ilerleme.value) / 1000;
+      o.ilerleme.style.setProperty('--dolu', `${oran * 100}%`);
+      const git = () => { oynatici.currentTime = oran * oynatici.duration; ilerlemeTazele(); };
+      if (oynatici.duration) git(); else oynatici.addEventListener('loadedmetadata', git, { once: true });
+    });
+    // Fareyle sarıldıktan sonra odak çubukta kalırsa ←/→ karar yerine sarar.
+    o.ilerleme.addEventListener('pointerup', () => o.ilerleme.blur());
+    kart.querySelector('.dk-gerekce').addEventListener('click', () => cevir(kart));
+    kart.querySelectorAll('.dk-cevir').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); cevir(kart);
+    }));
+  }
+
+  /* Eğim: fare kartın üstünde gezerken kart ışığa döner. Yalnız iki CSS
+   * değişkeni yazar (--ex, --ey ∈ [-1, 1]); biçim stil.css'te («4. PLAK»). */
+  if (!azHareket) {
+    deste.addEventListener('pointermove', (e) => {
+      const kart = ustKart();
+      if (!kart || e.pointerType !== 'mouse') return;
+      const r = kart.getBoundingClientRect();
+      kart.style.setProperty('--ex', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+      kart.style.setProperty('--ey', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+    });
+    deste.addEventListener('pointerleave', () => {
+      const kart = ustKart();
+      if (kart) { kart.style.removeProperty('--ex'); kart.style.removeProperty('--ey'); }
     });
   }
 
@@ -557,23 +716,30 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Odak ilerleme çubuğundaysa oklar sarar (yerel davranış), boşluk yine çalar.
+    const cubukta = e.target.matches?.('.dk-ilerleme');
+    if ((e.target.closest('input, select, textarea') && !(cubukta && e.key === ' '))
+        || e.metaKey || e.ctrlKey || e.altKey) return;
     if (egitimAcik()) return;
     const tus = { ArrowRight: 'begendim', ArrowLeft: 'tutmadi', ArrowUp: 'zaten_biliyorum' }[e.key];
     if (tus) { e.preventDefault(); karar(tus); return; }
     if (e.key === ' ') { e.preventDefault(); calDurdur(); return; }
     if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); geriAl(); return; }
-    if (e.key === 'm' || e.key === 'M') sesDegistir();
+    if (e.key === 'm' || e.key === 'M') { sesDegistir(); return; }
+    if (e.key === 'n' || e.key === 'N') cevir(ustKart());
   });
 
   // Tarayıcı ilk kullanıcı hareketinden önce ses çaldırmaz. İlk dokunuş
-  // otomatik çalmayı açar ve üstteki kartı başlatır.
-  const ilk = () => {
+  // otomatik çalmayı açar ve üstteki kartı başlatır — o hareket zaten bir
+  // çal/durdur değilse. Değilken de başlatınca iki çağrı üst üste biniyordu:
+  // çal düğmesine, plağa, «Başla»ya ya da boşluğa İLK basış sesi başlatıp
+  // anında durduruyordu (2026-11-29, başsız tarayıcıda yeniden üretildi).
+  const ilk = (e) => {
     if (d.etkilesim) return;
     d.etkilesim = true;
-    if (sesAcik && d.kuyruk[0]?.onizleme && oynatici.paused && oynatici.src) {
-      oynatici.play().catch(() => {});
-    }
+    const kendisi = e.type === 'keydown' ? [' ', 'm', 'M'].includes(e.key)
+      : !!e.target.closest?.('.dk-calar, .dk-gorsel, [data-eylem="ses"], [data-eylem="egitim-tamam"]');
+    if (!kendisi && !egitimAcik() && sesAcik && benim() && oynatici.paused) oynatici.play().catch(() => {});
   };
   addEventListener('pointerdown', ilk, { once: true, capture: true });
   addEventListener('keydown', ilk, { once: true, capture: true });

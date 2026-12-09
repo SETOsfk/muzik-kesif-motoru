@@ -98,10 +98,28 @@ def _simdi() -> str:
 # Parola
 # --------------------------------------------------------------------------- #
 
+def _scrypt(veri: bytes, tuz: bytes) -> bytes:
+    """scrypt (RFC 7914), `_SCRYPT` parametreleriyle.
+
+    `hashlib.scrypt` yalnız OpenSSL 1.1+ ile derlenmiş Python'da var. macOS
+    Command Line Tools Python'u (3.9, LibreSSL 2.8.3) onu taşımıyor; girişte
+    `AttributeError` → 500 veriyordu (kullanıcının Mac'i, 2026-11-29). O zaman
+    aynı algoritma `cryptography`den gelir — zaten bağımlılık (`sifre.py`) ve
+    kendi OpenSSL'ini taşıyor. İkisi aynı RFC'yi uygular: biriyle yazılan özet
+    ötekiyle doğrulanır (`tests/test_cokkullanici.py`).
+    """
+    if hasattr(hashlib, "scrypt"):
+        return hashlib.scrypt(veri, salt=tuz, **_SCRYPT)
+    from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+
+    return Scrypt(salt=tuz, length=_SCRYPT["dklen"], n=_SCRYPT["n"],
+                  r=_SCRYPT["r"], p=_SCRYPT["p"]).derive(veri)
+
+
 def parola_ozetle(parola: str) -> str:
     """`scrypt$tuz$ozet` — parametreler kayıtla birlikte saklanır."""
     tuz = secrets.token_bytes(16)
-    ozet = hashlib.scrypt(parola.encode("utf-8"), salt=tuz, **_SCRYPT)
+    ozet = _scrypt(parola.encode("utf-8"), tuz)
     return f"scrypt${tuz.hex()}${ozet.hex()}"
 
 
@@ -119,8 +137,7 @@ def parola_tutuyor_mu(parola: str, saklanan: str | None) -> bool:
         return False
     if yontem != "scrypt":
         return False
-    hesaplanan = hashlib.scrypt(
-        parola.encode("utf-8"), salt=bytes.fromhex(tuz_hex), **_SCRYPT)
+    hesaplanan = _scrypt(parola.encode("utf-8"), bytes.fromhex(tuz_hex))
     return hmac.compare_digest(hesaplanan.hex(), ozet_hex)
 
 

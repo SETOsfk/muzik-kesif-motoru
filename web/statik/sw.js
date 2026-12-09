@@ -13,7 +13,11 @@
 // v3 (2026-09-23): tema sistemi, Keşfet destesi (`kesfet.js`) kabuğa girdi.
 // v4 (2026-09-28): İKİ AY teması; eski yazı dosyaları önbellekten silinsin.
 // v5 (2026-09-28): çevrimdışı sayfası açıklayıcı ve kendiliğinden yeniden deniyor.
-const SURUM = "kesif-v7";
+// v8 (2026-11-13): plak katmanı (stil.css, kesfet.js) — eski kabuk silinsin.
+// v9 (2026-11-28): iki yüzlü kart, evren yan paneli, dönen plak yükleyici.
+// v10 (2026-11-29): plak köşesi — pikap, çalar şeridi, sıcak palet.
+// v11 (2026-11-29): renkli sayı kutuları, sayarak gelen sayılar.
+const SURUM = "kesif-v11";
 const KABUK = [
   "/statik/stil.css",
   "/statik/uygulama.js",
@@ -74,14 +78,14 @@ function cevrimdisi() {
   const govde = `<!doctype html><html lang="tr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Keşif — ulaşılamıyor</title>
-<body style="background:#f3efe7;color:#20232c;font:16px/1.6 Georgia,serif;display:grid;
+<body style="background:#f2e9da;color:#2b2420;font:16px/1.6 Georgia,serif;display:grid;
 place-items:center;min-height:100vh;margin:0;padding:24px;box-sizing:border-box;text-align:center">
 <div style="max-width:26rem">
 <h1 style="font-weight:400;font-size:1.5rem;margin:0 0 .6rem" id="b">Sunucuya ulaşılamıyor</h1>
-<p id="m" style="color:#4d515c">Keşif Motoru bir bilgisayarda çalışıyor; o bilgisayar şu an uykuda ya da kapalı olabilir. Birkaç dakika içinde kendiliğinden yeniden denenecek.</p>
+<p id="m" style="color:#574a41">Keşif Motoru bir bilgisayarda çalışıyor; o bilgisayar şu an uykuda ya da kapalı olabilir. Birkaç dakika içinde kendiliğinden yeniden denenecek.</p>
 <p><button onclick="location.reload()" style="font:inherit;background:#bb4628;color:#fff;border:0;
 border-radius:999px;padding:.6rem 1.4rem;cursor:pointer">Tekrar dene</button></p>
-<p style="color:#6c6f7a;font-size:.9rem" id="e">Server unreachable — the computer running it may be asleep. Retrying automatically.</p>
+<p style="color:#73645a;font-size:.9rem" id="e">Server unreachable — the computer running it may be asleep. Retrying automatically.</p>
 </div>
 <script>
 if (!navigator.onLine) {
